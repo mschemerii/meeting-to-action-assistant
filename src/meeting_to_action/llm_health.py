@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -51,6 +52,35 @@ def _json_request(url: str, data: dict | None = None, timeout: int = 30) -> dict
     return result
 
 
+def wait_for_local_model(base_url: str, expected_model: str, timeout: int = 90) -> str:
+    """Wait until a localhost llama.cpp server is ready and exposes our model."""
+    base = normalized_local_base_url(base_url)
+    deadline = time.monotonic() + timeout
+    last_error = "Server is starting"
+    while time.monotonic() < deadline:
+        try:
+            health = _json_request(base.removesuffix("/v1") + "/health", timeout=2)
+            if health.get("status") != "ok":
+                last_error = f"Server not ready: {health.get('status', 'unknown')}"
+                time.sleep(0.5)
+                continue
+            models = _json_request(base + "/models", timeout=2).get("data", [])
+            identifiers = [m.get("id") for m in models if isinstance(m, dict)]
+            # Server alias or model path may be returned; require matching filename.
+            matched = next(
+                (mid for mid in identifiers if isinstance(mid, str)
+                 and mid.rsplit("/", 1)[-1] == expected_model.rsplit("/", 1)[-1]),
+                None,
+            )
+            if matched:
+                return matched
+            last_error = f"Server is ready but expected model {expected_model} is not loaded"
+        except RuntimeError as error:
+            last_error = str(error)
+        time.sleep(0.5)
+    raise TimeoutError(f"llama.cpp did not become ready: {last_error}")
+
+
 def test_llm(base_url: str, model_id: str = "") -> dict[str, str]:
     """Discover a model and verify the server can actually complete a prompt."""
     base = normalized_local_base_url(base_url)
@@ -60,7 +90,13 @@ def test_llm(base_url: str, model_id: str = "") -> dict[str, str]:
     if not chosen:
         raise RuntimeError("Server is reachable, but no model is available.")
     if model_id.strip() and chosen not in ids:
-        raise RuntimeError(f"Configured model '{chosen}' is not listed by the local server.")
+        match = next(
+            (mid for mid in ids if mid.rsplit("/", 1)[-1] == chosen.rsplit("/", 1)[-1]),
+            None,
+        )
+        if match is None:
+            raise RuntimeError(f"Configured model '{chosen}' is not listed by the local server.")
+        chosen = match
     response = _json_request(
         base + "/chat/completions",
         {
@@ -70,7 +106,9 @@ def test_llm(base_url: str, model_id: str = "") -> dict[str, str]:
                 {"role": "user", "content": "Health check: reply OK."},
             ],
             "temperature": 0,
-            "max_tokens": 256,
+            "max_tokens": 512,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "reasoning_effort": "none",
             "stream": False,
         },
         timeout=60,
