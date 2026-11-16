@@ -83,6 +83,12 @@ python -m jupyter lab
 
 The notebook reads GGUF and llama-server from the local repository folders, and produces JSON records with actual model responses, precision, recall, F1, evidence validity, matched-owner accuracy, and runtime. No results are included before local execution. The four examples are too limited for generalizable findings; a larger frozen evaluation set belongs to later milestones.
 
+### Managed model startup and response test
+
+In **Configuration**, first select the project-local `llama-server` executable and desired GGUF, then click **Start llama.cpp**. The app polls the server's health and model list, and enables **Test LLM Response** only after the intended model is ready. If the app reports that port **8080** is already occupied, stop the externally launched llama-server with **Ctrl+C** in its Terminal window before using the desktop Start button. The app intentionally never stops a server that it did not launch.
+
+The short health-check completion requests `chat_template_kwargs: {"enable_thinking": false}` (and `reasoning_effort: "none"`), avoiding a Qwen reasoning-only output. This is a responsiveness check, **not** a scored extraction evaluation. The Week 4 model-comparison notebooks use the same non-thinking setting for both models.
+
 ### Week 4 acceptance status
 
 - Private GitHub project and Python 3.12 package: implemented.
