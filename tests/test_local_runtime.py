@@ -24,7 +24,8 @@ def test_local_binary_recognition(tmp_path):
     binary.write_text("#!/bin/sh\nexit 0\n")
     binary.chmod(0o755)
     model = tmp_path / "test.gguf"
-    model.write_bytes(b"x" * 100_000_001)
+    with model.open("wb") as stream:
+        stream.truncate(100_000_001)
     result = runtime_status(str(model), str(binary))
     assert result["binary_available"]
     assert result["model_available"]
