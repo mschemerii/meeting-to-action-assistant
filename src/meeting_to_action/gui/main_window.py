@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 from meeting_to_action.configuration import (
     database_path, llm_model, llm_url, model_path, binary_path, settings,
 )
-from meeting_to_action.llm_health import test_llm, normalized_local_base_url
+from meeting_to_action.llm_health import test_llm, normalized_local_base_url, wait_for_local_model
 from meeting_to_action.local_runtime import runtime_status
 from meeting_to_action.storage import database_health, initialize_database
 
@@ -50,6 +50,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Meeting-to-Action Assistant")
         self.resize(1050, 650)
         self._workers: list[OperationThread] = []
+        self._managed_model_ready = False
         self.llama_process = QProcess(self)
         self.llama_process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.llama_process.errorOccurred.connect(self._llama_error)
@@ -164,6 +165,8 @@ class MainWindow(QMainWindow):
         llm_layout.addLayout(llm_form)
         self.test_llm_button = QPushButton("Test LLM Response")
         self.test_llm_button.clicked.connect(self._test_llm)
+        self.test_llm_button.setEnabled(False)
+        self.test_llm_button.setToolTip("Start llama.cpp and wait for the model to load before testing")
         llm_layout.addWidget(self.test_llm_button)
         self.llm_status = QLabel("LLM not tested.")
         self.llm_status.setWordWrap(True)
@@ -306,6 +309,10 @@ class MainWindow(QMainWindow):
         )
 
     def _test_llm(self):
+        if not self._managed_model_ready or self.llama_process.state() == QProcess.ProcessState.NotRunning:
+            self.llm_status.setText("Start llama.cpp and wait until the model is ready before testing")
+            self.test_llm_button.setEnabled(False)
+            return
         base, model = self.llm_url_input.text(), self.llm_model_input.text()
         self._run_operation(
             lambda: test_llm(base, model),
@@ -366,6 +373,10 @@ class MainWindow(QMainWindow):
             self.runtime_status.setText(str(error))
             return
         model = Path(self.model_path_input.text()).expanduser()
+        # Only the server started from this window can be tested by this button.
+        self._managed_model_ready = False
+        self.test_llm_button.setEnabled(False)
+        self.llm_status.setText("Waiting for llama.cpp to load the selected model…")
         self.llama_process.start(
             self.binary_input.text(),
             ["--host", "127.0.0.1", "--port", "8080", "-m", str(model),
@@ -376,18 +387,51 @@ class MainWindow(QMainWindow):
             self.runtime_status.setText("Started " + model.name + "; loading…")
             self.start_llama_button.setEnabled(False)
             self.stop_llama_button.setEnabled(True)
+            self._wait_for_llama_ready(model.name)
         else:
             self.runtime_status.setText("Start failed: " + self.llama_process.errorString())
 
+    def _wait_for_llama_ready(self, expected_model):
+        """Do not enable LLM testing until the selected model is loaded."""
+        endpoint = self.llm_url_input.text()
+        worker = OperationThread(
+            lambda: wait_for_local_model(endpoint, expected_model, timeout=90), self
+        )
+        self._workers.append(worker)
+
+        def ready(loaded_model, error):
+            if self.llama_process.state() == QProcess.ProcessState.NotRunning:
+                return
+            if error is not None:
+                self.runtime_status.setText("llama.cpp readiness failed: " + error)
+                self.llm_status.setText("Not ready — check the server and model paths")
+                return
+            self._managed_model_ready = True
+            self.llm_model_input.setText(loaded_model)
+            self.runtime_status.setText("Ready: " + loaded_model)
+            self.llm_status.setText("Model loaded. Select Test LLM Response.")
+            self.test_llm_button.setEnabled(True)
+
+        worker.result_ready.connect(ready)
+        worker.finished.connect(lambda: self._workers.remove(worker))
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
+
     def _stop_llama(self):
+        self._managed_model_ready = False
+        self.test_llm_button.setEnabled(False)
         if self.llama_process.state() != QProcess.ProcessState.NotRunning:
             self.runtime_status.setText("Stopping managed llama.cpp…")
             self.llama_process.terminate()
 
     def _llama_error(self, error):
+        self._managed_model_ready = False
+        self.test_llm_button.setEnabled(False)
         self.runtime_status.setText("llama.cpp error: " + self.llama_process.errorString())
 
     def _llama_finished(self, code, status):
+        self._managed_model_ready = False
+        self.test_llm_button.setEnabled(False)
         self.start_llama_button.setEnabled(True)
         self.stop_llama_button.setEnabled(False)
         log = bytes(self.llama_process.readAllStandardOutput()).decode("utf-8", errors="replace")
