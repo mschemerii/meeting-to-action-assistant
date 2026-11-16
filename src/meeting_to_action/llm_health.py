@@ -26,6 +26,13 @@ def normalized_local_base_url(raw: str) -> str:
     return url
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Do not allow a localhost server to redirect health checks elsewhere."""
+
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+
 def _json_request(url: str, data: dict | None = None, timeout: int = 30) -> dict:
     body = None if data is None else json.dumps(data).encode("utf-8")
     request = urllib.request.Request(
@@ -34,7 +41,7 @@ def _json_request(url: str, data: dict | None = None, timeout: int = 30) -> dict
         method="GET" if body is None else "POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as response:
             result = json.load(response)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
         raise RuntimeError(f"Local LLM request failed: {exc}") from exc
