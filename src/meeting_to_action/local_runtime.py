@@ -1,36 +1,36 @@
-"""Find local llama.cpp and the default on-disk Qwen GGUF."""
+"""Discover local llama.cpp and GGUF model files; no implicit downloads."""
 from __future__ import annotations
-
 import shutil
 from pathlib import Path
 
+BASELINE = "Qwen3.5-0.8B-UD-Q4_K_XL.gguf"
+CANDIDATE = "Qwen3.5-4B-Q4_K_M.gguf"
 
-MODEL_FILE = "Qwen3.5-0.8B-UD-Q4_K_XL.gguf"
-
+def default_models_dir() -> Path:
+    return Path.home() / "Library" / "Application Support" / "Meeting-to-Action Assistant" / "models"
 
 def default_model_path() -> Path:
-    return (
-        Path.home() / "Library" / "Application Support"
-        / "Meeting-to-Action Assistant" / "models" / MODEL_FILE
-    )
+    return default_models_dir() / BASELINE
 
+def candidate_model_path() -> Path:
+    return default_models_dir() / CANDIDATE
 
 def find_llama_server() -> str | None:
-    """Check PATH and standard macOS Homebrew locations."""
     found = shutil.which("llama-server")
     if found:
         return found
-    for candidate in ("/opt/homebrew/bin/llama-server", "/usr/local/bin/llama-server"):
-        if Path(candidate).is_file():
-            return candidate
+    for path in ("/opt/homebrew/bin/llama-server", "/usr/local/bin/llama-server"):
+        if Path(path).is_file():
+            return path
     return None
 
-
-def runtime_status(model_path: str) -> dict[str, object]:
-    binary = find_llama_server()
+def runtime_status(model_path: str, binary_path: str | None = None) -> dict[str, object]:
+    binary = Path(binary_path).expanduser() if binary_path else (Path(find_llama_server()) if find_llama_server() else None)
     model = Path(model_path).expanduser()
     return {
-        "binary": binary,
+        "binary": str(binary) if binary and binary.is_file() else None,
+        "binary_available": bool(binary and binary.is_file()),
         "model": str(model),
         "model_available": model.is_file() and model.stat().st_size > 100_000_000,
+        "model_size_mb": round(model.stat().st_size / 1_000_000, 1) if model.is_file() else 0,
     }
