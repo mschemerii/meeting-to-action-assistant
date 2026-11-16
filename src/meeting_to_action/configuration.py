@@ -3,7 +3,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QSettings, QStandardPaths
 
-DEFAULT_LLM_URL = "http://127.0.0.1:1234/v1"
+DEFAULT_LLM_URL = "http://127.0.0.1:8080/v1"
 
 
 def default_database_path() -> Path:
@@ -29,3 +29,12 @@ def llm_url() -> str:
 
 def llm_model() -> str:
     return str(settings().value("llm/model_id", ""))
+
+def model_path() -> str:
+    from meeting_to_action.local_runtime import default_model_path
+    return str(settings().value("llm/model_path", str(default_model_path())))
+
+
+def binary_path() -> str:
+    from meeting_to_action.local_runtime import find_llama_server
+    return str(settings().value("llm/binary_path", find_llama_server() or ""))
