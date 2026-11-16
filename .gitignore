@@ -16,6 +16,7 @@ dist/
 /models/*
 !/models/.gitkeep
 !/models/README.md
+/runtime/lib/
 /runtime/llama.cpp/*
 !/runtime/llama.cpp/.gitkeep
 !/runtime/llama.cpp/README.md
