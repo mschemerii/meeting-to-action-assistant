@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import socket
 
 from PySide6.QtCore import QThread, Signal, Qt, QProcess
 from PySide6.QtWidgets import (
@@ -372,6 +373,14 @@ class MainWindow(QMainWindow):
         except ValueError as error:
             self.runtime_status.setText(str(error))
             return
+        try:
+            with socket.create_connection(("127.0.0.1", 8080), timeout=0.25):
+                self.runtime_status.setText(
+                    "Port 8080 is occupied by another server. Stop it before using Start llama.cpp."
+                )
+                return
+        except OSError:
+            pass
         model = Path(self.model_path_input.text()).expanduser()
         # Only the server started from this window can be tested by this button.
         self._managed_model_ready = False
