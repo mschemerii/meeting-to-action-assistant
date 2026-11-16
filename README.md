@@ -34,6 +34,50 @@ Run tests with `python -m pytest`.
 
 A successful LLM check means the configured model returned nonempty text to a simple test prompt, not that its decision-extraction quality has been validated. Tests use a simulated local LLM and do not download model weights.
 
+## Local llama.cpp and model setup (Week 4)
+
+The application is **local-first**: the SQLite database lives in your macOS application-data folder; llama.cpp is installed on the Mac; and GGUF weights live under `~/Library/Application Support/Meeting-to-Action Assistant/models/`. GitHub holds source and reproducible notebooks, **not** model weights or databases.
+
+Run the setup script deliberately on your Mac:
+
+```bash
+bash scripts/setup_local_runtime.sh
+```
+
+It installs `llama.cpp` via Homebrew (if absent), downloads **both** GGUF models from Unsloth/Hugging Face, and verifies their SHA-256 hashes:
+
+- `Qwen3.5-0.8B-UD-Q4_K_XL.gguf` (~559 MB) — baseline.
+- `Qwen3.5-4B-Q4_K_M.gguf` (~2.74 GB) — comparison candidate.
+
+In the desktop **Configuration** screen, use **Refresh Local Files**, select **Start llama.cpp**, and then **Test LLM Response**. Managed llama.cpp uses localhost port **8080** (`http://127.0.0.1:8080/v1`). This avoids accidentally testing an unrelated model already running through LM Studio on port 1234. The app can stop only the llama.cpp process it started; it never terminates an externally started server. For a different model, select its GGUF, stop the managed server, and start again.
+
+A successful health check proves that the model responded to a prompt; it is **not** an extraction-accuracy measurement. The model comparison must be executed separately.
+
+### Local evaluation notebooks
+
+- `notebooks/milestone1_local_baseline.ipynb`: runs the original four-transcript baseline with the local 0.8B model.
+- `notebooks/week4_model_comparison.ipynb`: runs 0.8B and 4B sequentially through llama.cpp, using the same frozen ground truth, prompt, validator, temperature and exact-evidence scorer.
+- Original Colab notebook remains an earlier standalone research artifact; the executable local baseline is provided above.
+
+Install JupyterLab separately in the activated Python environment when you want to run the experiments:
+
+```bash
+python -m pip install jupyterlab
+python -m jupyter lab
+```
+
+The notebook produces JSON records with actual model responses, precision, recall, F1, evidence validity, matched-owner accuracy, and runtime. No results are included before local execution. The four examples are too limited for generalizable findings; a larger frozen evaluation set belongs to later milestones.
+
+### Week 4 acceptance status
+
+- Private GitHub project and Python 3.12 package: implemented.
+- PySide6 navigation, TXT preview and local Configuration section: implemented.
+- SQLite schema and health checks: implemented.
+- Local llama.cpp/model discovery, installation script, managed start/stop: implemented; actual Mac runtime must be validated.
+- Comparison notebook for 0.8B vs 4B: implemented; **actual scores pending local experiment**.
+- Tests: GitHub Actions runs on the branch; macOS GUI/manual model validation still required.
+- TXT/DOCX/PDF extraction, RAG, and action completion: later weeks, not Week 4.
+
 ## Current baseline
 
 The Week 3 and Milestone 1 notebooks use four synthetic transcripts, exact-evidence matching and precision/recall/F1 metrics. Demonstration metrics are **not measured model performance**. Real Qwen3.5-0.8B inference must be executed before making empirical performance claims. Place the existing notebooks in `notebooks/`; do not rewrite their experimental definitions.
