@@ -24,7 +24,9 @@ def database_path() -> Path:
 
 
 def llm_url() -> str:
-    return str(settings().value("llm/base_url", DEFAULT_LLM_URL))
+    previous = str(settings().value("llm/base_url", DEFAULT_LLM_URL))
+    # Upgrade the old LM Studio default to app-managed llama.cpp.
+    return DEFAULT_LLM_URL if previous == "http://127.0.0.1:1234/v1" else previous
 
 
 def llm_model() -> str:
