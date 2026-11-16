@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal, Qt
+from PySide6.QtCore import QThread, Signal, Qt, QProcess
 from PySide6.QtWidgets import (
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
@@ -11,9 +11,10 @@ from PySide6.QtWidgets import (
 )
 
 from meeting_to_action.configuration import (
-    database_path, llm_model, llm_url, settings,
+    database_path, llm_model, llm_url, model_path, binary_path, settings,
 )
-from meeting_to_action.llm_health import test_llm
+from meeting_to_action.llm_health import test_llm, normalized_local_base_url
+from meeting_to_action.local_runtime import runtime_status
 from meeting_to_action.storage import database_health, initialize_database
 
 SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
@@ -49,6 +50,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Meeting-to-Action Assistant")
         self.resize(1050, 650)
         self._workers: list[OperationThread] = []
+        self.llama_process = QProcess(self)
+        self.llama_process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+        self.llama_process.errorOccurred.connect(self._llama_error)
+        self.llama_process.finished.connect(self._llama_finished)
 
         root = QWidget(self)
         layout = QHBoxLayout(root)
@@ -68,6 +73,7 @@ class MainWindow(QMainWindow):
         self._build_configuration_page()
 
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
+        self.navigation.currentRowChanged.connect(self._on_navigation)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
         self.statusBar().showMessage("Week 4 — local desktop foundation")
@@ -104,10 +110,10 @@ class MainWindow(QMainWindow):
     def _build_actions_page(self):
         page, layout = self._page(SECTIONS[1], DESCRIPTIONS[1])
         self.action_summary = QLabel("Database statistics have not been checked.")
-        refresh = QPushButton("Refresh Database Summary")
-        refresh.clicked.connect(self._refresh_summary)
+        self.refresh_summary_button = QPushButton("Refresh Database Summary")
+        self.refresh_summary_button.clicked.connect(self._refresh_summary)
         layout.addWidget(self.action_summary)
-        layout.addWidget(refresh)
+        layout.addWidget(self.refresh_summary_button)
         layout.addStretch()
         self.pages.addWidget(page)
 
@@ -197,6 +203,8 @@ class MainWindow(QMainWindow):
         )
         if filename:
             self.database_input.setText(filename)
+            self.database_status.setText("Path changed — retest")
+            self.action_summary.setText("Path changed — refresh summary")
 
     def _save_configuration(self):
         from meeting_to_action.llm_health import normalized_local_base_url
@@ -208,6 +216,8 @@ class MainWindow(QMainWindow):
             saved.setValue("database/path", self.database_input.text().strip())
             saved.setValue("llm/base_url", self.llm_url_input.text().strip())
             saved.setValue("llm/model_id", self.llm_model_input.text().strip())
+            saved.setValue("llm/model_path", self.model_path_input.text().strip())
+            saved.setValue("llm/binary_path", self.binary_input.text().strip())
             saved.sync()
             if saved.status() != saved.Status.NoError:
                 raise RuntimeError("Unable to save application preferences.")
@@ -221,7 +231,7 @@ class MainWindow(QMainWindow):
             lambda: initialize_database(path),
             self.initialize_database_button,
             self.database_status,
-            lambda result: self.database_status.setText(f"Database initialized: {result}"),
+            lambda result: self._database_initialized(result),
         )
 
     def _test_database(self):
@@ -252,12 +262,9 @@ class MainWindow(QMainWindow):
                 f"Meetings: {counts['meetings']}   Decisions: {counts['decisions']}   "
                 f"Actions: {counts['action_items']}   Open: {counts['open_actions']}"
             )
-        # Keep a reference to the refresh button instead of blocking the UI.
-        refresh_button = self.sender()
-        if isinstance(refresh_button, QPushButton):
-            self._run_operation(
-                lambda: database_health(path), refresh_button, self.action_summary, show
-            )
+        self._run_operation(
+            lambda: database_health(path), self.refresh_summary_button, self.action_summary, show
+        )
 
     def _test_llm(self):
         base, model = self.llm_url_input.text(), self.llm_model_input.text()
