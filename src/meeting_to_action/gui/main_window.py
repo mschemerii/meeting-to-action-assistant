@@ -186,9 +186,9 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage("Operation failed")
             else:
                 success(result)
-            self._workers.remove(worker)
-
         worker.result_ready.connect(finished)
+        worker.finished.connect(lambda: self._workers.remove(worker))
+        worker.finished.connect(worker.deleteLater)
         worker.start()
 
     def _choose_database_path(self):
