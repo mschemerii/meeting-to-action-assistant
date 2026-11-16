@@ -26,7 +26,7 @@ Run tests with `python -m pytest`.
 
 ### First launch
 
-1. Open **Configuration** and choose a database path (the default is under your local user application-data directory).
+1. Open **Configuration**. The default database path is `<repository>/data/meeting_to_action.sqlite3`.
 2. Select **Initialize / Check Schema** to create the SQLite database and all ten current tables.
 3. Select **Test Database** to verify schema, integrity, foreign keys, and write access.
 4. Start LM Studio or llama.cpp with its OpenAI-compatible server running locally. Enter the local `/v1` URL and optional model ID, then select **Test LLM Response**.
@@ -36,15 +36,15 @@ A successful LLM check means the configured model returned nonempty text to a si
 
 ## Local llama.cpp and model setup (Week 4)
 
-The application is **local-first**: the SQLite database lives in your macOS application-data folder; llama.cpp is installed on the Mac; and GGUF weights live under `~/Library/Application Support/Meeting-to-Action Assistant/models/`. GitHub holds source and reproducible notebooks, **not** model weights or databases.
+The application is **local-first**: the SQLite database, copied llama.cpp executable, and GGUF weights are now organized under the **local repository checkout** in `data/`, `runtime/llama.cpp/`, and `models/`. These assets are excluded from Git. A binary copied from Homebrew may still dynamically link to Homebrew libraries; this folder layout does not guarantee full portability.
 
-Run the setup script deliberately on your Mac:
+If you already downloaded the models and installed llama.cpp, copy those existing files without overwriting anything:
 
 ```bash
-bash scripts/setup_local_runtime.sh
+bash scripts/migrate_local_assets.sh
 ```
 
-It installs `llama.cpp` via Homebrew (if absent), downloads **both** GGUF models from Unsloth/Hugging Face, and verifies their SHA-256 hashes:
+If you need to install or download missing components instead, run `bash scripts/setup_local_runtime.sh`. It installs `llama.cpp` via Homebrew (if absent), downloads **both** GGUF models from Unsloth/Hugging Face, and verifies their SHA-256 hashes:
 
 - `Qwen3.5-0.8B-UD-Q4_K_XL.gguf` (~559 MB) — baseline.
 - `Qwen3.5-4B-Q4_K_M.gguf` (~2.74 GB) — comparison candidate.
@@ -52,6 +52,21 @@ It installs `llama.cpp` via Homebrew (if absent), downloads **both** GGUF models
 In the desktop **Configuration** screen, use **Refresh Local Files**, select **Start llama.cpp**, and then **Test LLM Response**. Managed llama.cpp uses localhost port **8080** (`http://127.0.0.1:8080/v1`). This avoids accidentally testing an unrelated model already running through LM Studio on port 1234. The app can stop only the llama.cpp process it started; it never terminates an externally started server. For a different model, select its GGUF, stop the managed server, and start again.
 
 A successful health check proves that the model responded to a prompt; it is **not** an extraction-accuracy measurement. The model comparison must be executed separately.
+
+
+### Existing local assets migration
+
+From the local repository folder, with the Week 4 branch checked out:
+
+```bash
+bash scripts/migrate_local_assets.sh
+```
+
+This copies the two previously downloaded GGUFs from macOS Application Support, the existing SQLite database, and the Homebrew `llama-server` binary into the local checkout. Existing destinations are never overwritten. The script leaves all original files in place.
+
+The Configuration screen migrates old **default** paths to the repository-local locations. If you deliberately selected a custom path, it remains unchanged; choose the new location manually and click Save Configuration. Database data must be copied before initializing at the new path.
+
+**Portability limitation:** `otool -L runtime/llama.cpp/llama-server` reveals linked libraries. A copied Homebrew binary may still depend on libraries under `/opt/homebrew`; merely copying the binary doesn't make it standalone.
 
 ### Local evaluation notebooks
 
@@ -66,7 +81,7 @@ python -m pip install jupyterlab
 python -m jupyter lab
 ```
 
-The notebook produces JSON records with actual model responses, precision, recall, F1, evidence validity, matched-owner accuracy, and runtime. No results are included before local execution. The four examples are too limited for generalizable findings; a larger frozen evaluation set belongs to later milestones.
+The notebook reads GGUF and llama-server from the local repository folders, and produces JSON records with actual model responses, precision, recall, F1, evidence validity, matched-owner accuracy, and runtime. No results are included before local execution. The four examples are too limited for generalizable findings; a larger frozen evaluation set belongs to later milestones.
 
 ### Week 4 acceptance status
 
@@ -85,6 +100,7 @@ The Week 3 and Milestone 1 notebooks use four synthetic transcripts, exact-evide
 ## Project layout
 
 - `src/meeting_to_action/`: installable application package and desktop shell.
+- `data/`, `models/`, `runtime/llama.cpp/`: local database, GGUF models, and llama-server executable (not tracked by Git).
 - `tests/`: reproducible software tests.
 - `notebooks/`: baseline and future evaluation experiments.
 - `docs/`: methods, architecture and the SQLite table definitions (see `docs/database.md`).
