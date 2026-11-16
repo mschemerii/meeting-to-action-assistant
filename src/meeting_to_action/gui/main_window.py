@@ -7,7 +7,7 @@ from PySide6.QtCore import QThread, Signal, Qt, QProcess
 from PySide6.QtWidgets import (
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
-    QStackedWidget, QVBoxLayout, QWidget,
+    QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from meeting_to_action.configuration import (
@@ -211,7 +211,10 @@ class MainWindow(QMainWindow):
         self.save_button.clicked.connect(self._save_configuration)
         layout.addWidget(self.save_button)
         layout.addStretch()
-        self.pages.addWidget(page)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(page)
+        self.pages.addWidget(scroll)
 
     def _run_operation(self, operation, button: QPushButton, label: QLabel, success):
         if not button.isEnabled():
