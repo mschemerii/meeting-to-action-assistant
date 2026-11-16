@@ -10,6 +10,34 @@ A local-first desktop prototype for converting meeting transcripts into evidence
 
 Week 4 establishes the private source repository, a Python 3.12 environment, a minimal PySide6 macOS desktop window, and a runnable pytest smoke test. The desktop now has four views: **Meetings**, **Action Items**, **Search History**, and **Configuration**. Meetings offers a read-only TXT preview; Action Items displays database counts; Configuration can initialize or test the SQLite database, configure a localhost LLM, test a real model response, and save local settings. Extraction, RAG search, and completion updates are still future milestones.
 
+## Keeping your local repository in sync with GitHub
+
+See **[Git synchronization instructions](docs/git-sync.md)** for safe pull, push, branch, and conflict-handling workflows.
+
+**Before starting each development session:**
+
+```bash
+git status
+git fetch origin
+git switch feature/week4-foundation
+git pull --ff-only origin feature/week4-foundation
+```
+
+**Special case — Jupyter notebook changed after execution:**
+
+The repository's notebook tests require clean notebooks without saved execution outputs. If `notebooks/week4_model_comparison.ipynb` was executed locally, preserve it first:
+
+```bash
+mkdir -p results/model_comparison
+cp notebooks/week4_model_comparison.ipynb results/model_comparison/week4_model_comparison_executed.ipynb
+git diff -- notebooks/week4_model_comparison.ipynb
+# Only after confirming that any desired edits are preserved:
+git restore notebooks/week4_model_comparison.ipynb
+git pull --ff-only origin feature/week4-foundation
+```
+
+The `results/` folder is ignored by Git, so the executed notebook is kept locally. **Do not restore other modified files without preserving them.** If your changes include source code you intend to keep, reconcile those separately rather than discarding them.
+
 ## Quick start (macOS)
 
 ```bash
