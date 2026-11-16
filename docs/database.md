@@ -1,6 +1,6 @@
 # SQLite schema — version 1
 
-The local SQLite file is created when **Initialize / Check Schema** is selected in the desktop Configuration screen. The path defaults to the user's application-data directory. This avoids committing personal meeting records to GitHub.
+The local SQLite file is created when **Initialize / Check Schema** is selected in the desktop Configuration screen. The path defaults to the checked-out repository's `data/` directory. This avoids committing personal meeting records to GitHub.
 
 | Table | Purpose |
 |---|---|
@@ -22,3 +22,7 @@ SQLite is the authoritative record store. RAG will retrieve source passages, but
 Database checks verify schema version, table existence, SQLite integrity, foreign-key integrity, and write access. A temporary inserted row is rolled back. Checking a nonexistent database reports an error rather than silently creating one.
 
 Schema version uses SQLite PRAGMA user_version. Reinitializing an existing version-1 database preserves its records. Future schema changes require explicit migrations. The database is not encrypted and must not be used for confidential records without appropriate local protections.
+
+## Local file location
+
+The default file is `data/meeting_to_action.sqlite3` under the repository checkout. The database is excluded from Git and stays on the local machine. Before migrating an existing database from Application Support, close the application and use `bash scripts/migrate_local_assets.sh`; the migration script does not overwrite existing destination files.
