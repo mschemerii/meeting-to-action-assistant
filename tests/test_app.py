@@ -20,4 +20,7 @@ def test_window_navigation(qt_app):
     assert window.llm_url_input.text().startswith("http://")
     assert window.test_database_button.isEnabled()
     assert window.test_llm_button.isEnabled()
+    assert window.model_path_input.text().endswith('.gguf')
+    assert window.start_llama_button.isEnabled()
+    assert window.stop_llama_button.isEnabled() is False
     window.close()
