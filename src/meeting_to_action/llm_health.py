@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
@@ -69,7 +70,7 @@ def test_llm(base_url: str, model_id: str = "") -> dict[str, str]:
                 {"role": "user", "content": "Health check: reply OK."},
             ],
             "temperature": 0,
-            "max_tokens": 128,
+            "max_tokens": 256,
             "stream": False,
         },
         timeout=60,
@@ -79,6 +80,9 @@ def test_llm(base_url: str, model_id: str = "") -> dict[str, str]:
         raise RuntimeError("Model returned no completion choices.")
     message = choices[0].get("message", {}) if isinstance(choices[0], dict) else {}
     content = message.get("content", "") if isinstance(message, dict) else ""
-    if not isinstance(content, str) or not content.strip():
+    if not isinstance(content, str):
         raise RuntimeError("Model responded without usable assistant text.")
-    return {"model": chosen, "response": content.strip()[:300], "url": base}
+    final_answer = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
+    if not final_answer or final_answer.startswith("<think>"):
+        raise RuntimeError("Model returned reasoning text but no final assistant response.")
+    return {"model": chosen, "response": final_answer[:300], "url": base}
