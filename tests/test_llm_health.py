@@ -29,6 +29,8 @@ def test_mock_llm_response():
             length = int(self.headers.get("Content-Length","0"))
             data = json.loads(self.rfile.read(length))
             assert data["model"] == "test-local-model"
+            assert data["chat_template_kwargs"]["enable_thinking"] is False
+            assert data["reasoning_effort"] == "none"
             payload = json.dumps({"choices":[{"message":{"role":"assistant","content":"OK"}}]}).encode()
             self.send_response(200)
             self.send_header("Content-Type","application/json")
