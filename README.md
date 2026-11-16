@@ -1,3 +1,15 @@
+## Launch the macOS app and configured local model
+
+From the repository root after creating the `.venv` and installing the project:
+
+```bash
+bash scripts/start_app.sh
+```
+
+This uses the model GGUF, `llama-server` executable and localhost URL saved in **Configuration** (via macOS application preferences), falling back to the repository-local defaults. It starts the GUI-managed llama.cpp process before showing the window, then waits asynchronously for model readiness. **Test LLM Response** becomes enabled when the model is ready.
+
+To change models, open **Configuration**, select a different GGUF, and **Save Configuration**. Restart the launcher to load the new selection. Close the app to stop the process it started. If a different server is already listening on port **8080**, stop that server first—the launcher does not terminate unrelated processes.
+
 # Meeting-to-Action Assistant
 
 **Maryville University — DSCI 598 Capstone Project**  
