@@ -1,4 +1,4 @@
-# Python
+# Python and local secrets
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -9,14 +9,24 @@ dist/
 .env
 .env.*
 !.env.example
-# Local state and confidential content
+# Runtime assets remain on local computer, never committed
+/data/*
+!/data/.gitkeep
+!/data/README.md
+/models/*
+!/models/.gitkeep
+!/models/README.md
+/runtime/llama.cpp/*
+!/runtime/llama.cpp/.gitkeep
+!/runtime/llama.cpp/README.md
+# Databases and weights anywhere in project
 *.sqlite
 *.sqlite3
 *.db
-models/
-data/private/
-results/private/
+*.gguf
+*.ggml
+*.dylib
+results/
 week3_outputs/
-# Notebook checkpoints / OS
 .ipynb_checkpoints/
 .DS_Store
