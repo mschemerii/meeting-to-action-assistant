@@ -313,6 +313,92 @@ class MainWindow(QMainWindow):
             ),
         )
 
+    def _on_navigation(self, index):
+        if index == 1:
+            self._refresh_summary()
+        elif index == 3:
+            self._check_local_files()
+
+    def _database_initialized(self, path):
+        self.database_status.setText(f"Initialized {path}; verifying…")
+        self._test_database()
+
+    def _browse_binary(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Select llama-server", self.binary_input.text())
+        if path:
+            self.binary_input.setText(path)
+            self._check_local_files()
+
+    def _browse_model(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose local GGUF", self.model_path_input.text(), "GGUF (*.gguf)"
+        )
+        if path:
+            self.model_path_input.setText(path)
+            self._check_local_files()
+
+    def _check_local_files(self):
+        result = runtime_status(self.model_path_input.text(), self.binary_input.text())
+        binary = "found" if result["binary_available"] else "MISSING"
+        model = "found" if result["model_available"] else "MISSING"
+        self.file_status.setText(
+            "llama-server: " + binary + " | GGUF: " + model +
+            " (" + str(result["model_size_mb"]) + " MB)"
+        )
+
+    def _start_llama(self):
+        from urllib.parse import urlsplit
+        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
+            self.runtime_status.setText("Managed llama.cpp is already running")
+            return
+        found = runtime_status(self.model_path_input.text(), self.binary_input.text())
+        if not (found["binary_available"] and found["model_available"]):
+            self.runtime_status.setText("Binary or model missing. Run bash scripts/setup_local_runtime.sh")
+            return
+        try:
+            base = normalized_local_base_url(self.llm_url_input.text())
+            if urlsplit(base).port != 8080:
+                raise ValueError("Managed server requires localhost port 8080")
+        except ValueError as error:
+            self.runtime_status.setText(str(error))
+            return
+        model = Path(self.model_path_input.text()).expanduser()
+        self.llama_process.start(
+            self.binary_input.text(),
+            ["--host", "127.0.0.1", "--port", "8080", "-m", str(model),
+             "-c", "8192", "--jinja", "--alias", model.name],
+        )
+        if self.llama_process.waitForStarted(1500):
+            self.llm_model_input.setText(model.name)
+            self.runtime_status.setText("Started " + model.name + "; loading…")
+            self.start_llama_button.setEnabled(False)
+            self.stop_llama_button.setEnabled(True)
+        else:
+            self.runtime_status.setText("Start failed: " + self.llama_process.errorString())
+
+    def _stop_llama(self):
+        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
+            self.runtime_status.setText("Stopping managed llama.cpp…")
+            self.llama_process.terminate()
+
+    def _llama_error(self, error):
+        self.runtime_status.setText("llama.cpp error: " + self.llama_process.errorString())
+
+    def _llama_finished(self, code, status):
+        self.start_llama_button.setEnabled(True)
+        self.stop_llama_button.setEnabled(False)
+        log = bytes(self.llama_process.readAllStandardOutput()).decode("utf-8", errors="replace")
+        suffix = ": " + log[-300:] if code and log else ""
+        self.runtime_status.setText("Managed llama.cpp exited (code " + str(code) + ")" + suffix)
+
+    def closeEvent(self, event):
+        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
+            self.llama_process.terminate()
+            if not self.llama_process.waitForFinished(3000):
+                self.llama_process.kill()
+                self.llama_process.waitForFinished(1500)
+        super().closeEvent(event)
+
     def _preview_transcript(self):
         filename, _ = QFileDialog.getOpenFileName(
             self, "Choose plain-text transcript", "", "Text transcripts (*.txt)"
