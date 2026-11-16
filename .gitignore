@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+.env
+.env.*
+!.env.example
+# Local state and confidential content
+*.sqlite
+*.sqlite3
+*.db
+models/
+data/private/
+results/private/
+week3_outputs/
+# Notebook checkpoints / OS
+.ipynb_checkpoints/
+.DS_Store
