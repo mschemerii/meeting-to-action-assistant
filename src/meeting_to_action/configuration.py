@@ -1,0 +1,31 @@
+"""Local, nonsecret UI preferences; stored in the OS user's application settings."""
+from pathlib import Path
+
+from PySide6.QtCore import QSettings, QStandardPaths
+
+DEFAULT_LLM_URL = "http://127.0.0.1:1234/v1"
+
+
+def default_database_path() -> Path:
+    location = QStandardPaths.writableLocation(
+        QStandardPaths.StandardLocation.AppDataLocation
+    )
+    if not location:
+        location = str(Path.home() / ".meeting_to_action")
+    return Path(location) / "meeting_to_action.sqlite3"
+
+
+def settings() -> QSettings:
+    return QSettings("MaryvilleCapstone", "MeetingToActionAssistant")
+
+
+def database_path() -> Path:
+    return Path(str(settings().value("database/path", str(default_database_path())))).expanduser()
+
+
+def llm_url() -> str:
+    return str(settings().value("llm/base_url", DEFAULT_LLM_URL))
+
+
+def llm_model() -> str:
+    return str(settings().value("llm/model_id", ""))
