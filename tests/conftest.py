@@ -1,4 +1,7 @@
-"""Qt fixture for headless smoke testing."""
+"""Qt fixture for smoke tests, including headless CI."""
+
+import os
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtWidgets import QApplication
