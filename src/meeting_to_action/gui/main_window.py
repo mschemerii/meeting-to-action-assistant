@@ -1,36 +1,57 @@
-"""Small, honest Week 4 desktop shell: no backend features yet."""
+"""Week 4 desktop interface with real local database and LLM diagnostics."""
+from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from pathlib import Path
+
+from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QListWidget,
-    QMainWindow,
-    QStackedWidget,
-    QVBoxLayout,
-    QWidget,
+    QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
+    QListWidget, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+    QStackedWidget, QVBoxLayout, QWidget,
 )
 
-SECTIONS = ("Meetings", "Action Items", "Search History")
+from meeting_to_action.configuration import (
+    database_path, llm_model, llm_url, settings,
+)
+from meeting_to_action.llm_health import test_llm
+from meeting_to_action.storage import database_health, initialize_database
 
+SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
 DESCRIPTIONS = (
-    "Transcript import and extraction will be implemented in Week 5.",
-    "Persistent assignments and completion controls will be implemented in Week 7.",
+    "Import a plain-text transcript to preview it. Extraction is scheduled for Week 5.",
+    "Action-item tracking and completion will be implemented in Week 7.",
     "Evidence-supported historical retrieval will be implemented in Week 6.",
+    "Check local database integrity and verify the LLM answers a real prompt.",
 )
+
+
+class OperationThread(QThread):
+    """Run slow file, database and network operations without blocking Qt."""
+
+    result_ready = Signal(object, object)
+
+    def __init__(self, operation, parent=None):
+        super().__init__(parent)
+        self.operation = operation
+
+    def run(self):
+        try:
+            self.result_ready.emit(self.operation(), None)
+        except Exception as error:
+            self.result_ready.emit(None, str(error))
 
 
 class MainWindow(QMainWindow):
-    """A navigable desktop shell for the capstone."""
+    """A small, usable local desktop foundation."""
 
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Meeting-to-Action Assistant")
-        self.resize(960, 600)
+        self.resize(1050, 650)
+        self._workers: list[OperationThread] = []
 
         root = QWidget(self)
         layout = QHBoxLayout(root)
-
         self.navigation = QListWidget(root)
         self.navigation.addItems(SECTIONS)
         self.navigation.setFixedWidth(190)
@@ -39,22 +60,227 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget(root)
         self.pages.setObjectName("pages")
-        for section, description in zip(SECTIONS, DESCRIPTIONS):
-            page = QWidget(self.pages)
-            page_layout = QVBoxLayout(page)
-            heading = QLabel(section, page)
-            heading.setObjectName("page_title")
-            heading.setStyleSheet("font-size: 22px; font-weight: 600;")
-            description_label = QLabel(description, page)
-            description_label.setWordWrap(True)
-            description_label.setAlignment(Qt.AlignmentFlag.AlignTop)
-            page_layout.addWidget(heading)
-            page_layout.addWidget(description_label)
-            page_layout.addStretch()
-            self.pages.addWidget(page)
         layout.addWidget(self.pages, 1)
+
+        self._build_meetings_page()
+        self._build_actions_page()
+        self._build_search_page()
+        self._build_configuration_page()
 
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Week 4 foundation — local desktop shell")
+        self.statusBar().showMessage("Week 4 — local desktop foundation")
+
+    @staticmethod
+    def _page(title: str, description: str):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        heading = QLabel(title)
+        heading.setObjectName("page_title")
+        heading.setStyleSheet("font-size: 22px; font-weight: 600;")
+        note = QLabel(description)
+        note.setWordWrap(True)
+        layout.addWidget(heading)
+        layout.addWidget(note)
+        return page, layout
+
+    def _build_meetings_page(self):
+        page, layout = self._page(SECTIONS[0], DESCRIPTIONS[0])
+        row = QHBoxLayout()
+        select = QPushButton("Open TXT Preview")
+        select.clicked.connect(self._preview_transcript)
+        row.addWidget(select)
+        row.addStretch()
+        layout.addLayout(row)
+        self.preview_file_label = QLabel("No transcript selected")
+        self.transcript_preview = QPlainTextEdit()
+        self.transcript_preview.setReadOnly(True)
+        self.transcript_preview.setPlaceholderText("Select a plain-text transcript to preview.")
+        layout.addWidget(self.preview_file_label)
+        layout.addWidget(self.transcript_preview)
+        self.pages.addWidget(page)
+
+    def _build_actions_page(self):
+        page, layout = self._page(SECTIONS[1], DESCRIPTIONS[1])
+        self.action_summary = QLabel("Database statistics have not been checked.")
+        refresh = QPushButton("Refresh Database Summary")
+        refresh.clicked.connect(self._refresh_summary)
+        layout.addWidget(self.action_summary)
+        layout.addWidget(refresh)
+        layout.addStretch()
+        self.pages.addWidget(page)
+
+    def _build_search_page(self):
+        page, layout = self._page(SECTIONS[2], DESCRIPTIONS[2])
+        layout.addWidget(QLabel("Historical search will use locally stored transcript passages."))
+        layout.addStretch()
+        self.pages.addWidget(page)
+
+    def _build_configuration_page(self):
+        page, layout = self._page(SECTIONS[3], DESCRIPTIONS[3])
+
+        database_group = QGroupBox("SQLite database")
+        db_layout = QVBoxLayout(database_group)
+        db_row = QHBoxLayout()
+        self.database_input = QLineEdit(str(database_path()))
+        self.database_input.setObjectName("database_path")
+        browse = QPushButton("Browse…")
+        browse.clicked.connect(self._choose_database_path)
+        db_row.addWidget(self.database_input, 1)
+        db_row.addWidget(browse)
+        db_layout.addLayout(db_row)
+        controls = QHBoxLayout()
+        self.initialize_database_button = QPushButton("Initialize / Check Schema")
+        self.initialize_database_button.clicked.connect(self._initialize_database)
+        self.test_database_button = QPushButton("Test Database")
+        self.test_database_button.clicked.connect(self._test_database)
+        controls.addWidget(self.initialize_database_button)
+        controls.addWidget(self.test_database_button)
+        controls.addStretch()
+        db_layout.addLayout(controls)
+        self.database_status = QLabel("Database not tested.")
+        self.database_status.setWordWrap(True)
+        self.database_status.setObjectName("database_status")
+        db_layout.addWidget(self.database_status)
+        layout.addWidget(database_group)
+
+        llm_group = QGroupBox("Local language model (OpenAI-compatible API)")
+        llm_layout = QVBoxLayout(llm_group)
+        llm_form = QFormLayout()
+        self.llm_url_input = QLineEdit(llm_url())
+        self.llm_url_input.setObjectName("llm_url")
+        self.llm_model_input = QLineEdit(llm_model())
+        self.llm_model_input.setPlaceholderText("Blank = first model advertised by server")
+        self.llm_model_input.setObjectName("llm_model")
+        llm_form.addRow("Base URL:", self.llm_url_input)
+        llm_form.addRow("Model ID:", self.llm_model_input)
+        llm_layout.addLayout(llm_form)
+        self.test_llm_button = QPushButton("Test LLM Response")
+        self.test_llm_button.clicked.connect(self._test_llm)
+        llm_layout.addWidget(self.test_llm_button)
+        self.llm_status = QLabel("LLM not tested.")
+        self.llm_status.setWordWrap(True)
+        self.llm_status.setObjectName("llm_status")
+        llm_layout.addWidget(self.llm_status)
+        layout.addWidget(llm_group)
+
+        self.save_button = QPushButton("Save Configuration")
+        self.save_button.clicked.connect(self._save_configuration)
+        layout.addWidget(self.save_button)
+        layout.addStretch()
+        self.pages.addWidget(page)
+
+    def _run_operation(self, operation, button: QPushButton, label: QLabel, success):
+        if not button.isEnabled():
+            return
+        button.setEnabled(False)
+        label.setText("Checking…")
+        worker = OperationThread(operation, self)
+        self._workers.append(worker)
+
+        def finished(result, error):
+            button.setEnabled(True)
+            if error is not None:
+                label.setText("Failed: " + error)
+                self.statusBar().showMessage("Operation failed")
+            else:
+                success(result)
+            self._workers.remove(worker)
+
+        worker.result_ready.connect(finished)
+        worker.start()
+
+    def _choose_database_path(self):
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Choose SQLite Database", self.database_input.text(), "SQLite (*.sqlite3 *.db)"
+        )
+        if filename:
+            self.database_input.setText(filename)
+
+    def _save_configuration(self):
+        from meeting_to_action.llm_health import normalized_local_base_url
+        try:
+            normalized_local_base_url(self.llm_url_input.text())
+            if not self.database_input.text().strip():
+                raise ValueError("Database path cannot be empty.")
+            saved = settings()
+            saved.setValue("database/path", self.database_input.text().strip())
+            saved.setValue("llm/base_url", self.llm_url_input.text().strip())
+            saved.setValue("llm/model_id", self.llm_model_input.text().strip())
+            saved.sync()
+            if saved.status() != saved.Status.NoError:
+                raise RuntimeError("Unable to save application preferences.")
+            self.statusBar().showMessage("Configuration saved")
+        except (ValueError, RuntimeError) as error:
+            QMessageBox.warning(self, "Invalid configuration", str(error))
+
+    def _initialize_database(self):
+        path = self.database_input.text().strip()
+        self._run_operation(
+            lambda: initialize_database(path),
+            self.initialize_database_button,
+            self.database_status,
+            lambda result: self.database_status.setText(f"Database initialized: {result}"),
+        )
+
+    def _test_database(self):
+        path = self.database_input.text().strip()
+
+        def show(result):
+            self.database_status.setText(
+                f"Connected • schema v{result['schema_version']} • "
+                f"{result['tables']} tables • integrity and write test passed"
+            )
+            self.action_summary.setText(
+                f"Meetings: {result['counts']['meetings']}   "
+                f"Decisions: {result['counts']['decisions']}   "
+                f"Actions: {result['counts']['action_items']}   "
+                f"Open: {result['counts']['open_actions']}"
+            )
+        self._run_operation(
+            lambda: database_health(path),
+            self.test_database_button, self.database_status, show,
+        )
+
+    def _refresh_summary(self):
+        path = self.database_input.text().strip()
+
+        def show(result):
+            counts = result["counts"]
+            self.action_summary.setText(
+                f"Meetings: {counts['meetings']}   Decisions: {counts['decisions']}   "
+                f"Actions: {counts['action_items']}   Open: {counts['open_actions']}"
+            )
+        # Keep a reference to the refresh button instead of blocking the UI.
+        refresh_button = self.sender()
+        if isinstance(refresh_button, QPushButton):
+            self._run_operation(
+                lambda: database_health(path), refresh_button, self.action_summary, show
+            )
+
+    def _test_llm(self):
+        base, model = self.llm_url_input.text(), self.llm_model_input.text()
+        self._run_operation(
+            lambda: test_llm(base, model),
+            self.test_llm_button,
+            self.llm_status,
+            lambda result: self.llm_status.setText(
+                f"Responding • model: {result['model']} • reply: {result['response']}"
+            ),
+        )
+
+    def _preview_transcript(self):
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Choose plain-text transcript", "", "Text transcripts (*.txt)"
+        )
+        if not filename:
+            return
+        try:
+            raw = Path(filename).read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as error:
+            QMessageBox.warning(self, "Unable to read transcript", str(error))
+            return
+        self.preview_file_label.setText(Path(filename).name)
+        self.transcript_preview.setPlainText(raw)
+        self.statusBar().showMessage(f"Previewing {len(raw)} characters; not imported")
