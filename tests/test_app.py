@@ -1,24 +1,23 @@
-"""Smoke tests for the Week 4 foundation."""
-
+"""Desktop UI smoke tests."""
 from meeting_to_action import __version__
 from meeting_to_action.gui.main_window import DESCRIPTIONS, SECTIONS
-
 
 def test_version_is_defined():
     assert __version__ == "0.1.0"
 
-
 def test_navigation_sections():
-    assert SECTIONS == ("Meetings", "Action Items", "Search History")
+    assert SECTIONS == ("Meetings","Action Items","Search History","Configuration")
     assert len(DESCRIPTIONS) == len(SECTIONS)
-
 
 def test_window_navigation(qt_app):
     from meeting_to_action.gui.main_window import MainWindow
-
     window = MainWindow()
-    assert window.navigation.count() == 3
+    assert window.navigation.count() == 4
     assert window.pages.currentIndex() == 0
-    window.navigation.setCurrentRow(2)
-    assert window.pages.currentIndex() == 2
+    window.navigation.setCurrentRow(3)
+    assert window.pages.currentIndex() == 3
+    assert window.database_input.text()
+    assert window.llm_url_input.text().startswith("http://")
+    assert window.test_database_button.isEnabled()
+    assert window.test_llm_button.isEnabled()
     window.close()
