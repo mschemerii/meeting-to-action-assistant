@@ -1,43 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Explicit local setup for the DSCI 598 baseline. Run from a macOS terminal.
-# This installs llama.cpp with Homebrew and downloads one ~559MB GGUF file.
-if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "This setup script currently supports macOS only." >&2
-  exit 1
-fi
-if ! command -v brew >/dev/null 2>&1; then
-  echo "Homebrew is required: https://brew.sh/" >&2
-  exit 1
-fi
+# Explicit macOS setup: installs llama.cpp and downloads both verified GGUFs.
+if [[ "$(uname -s)" != "Darwin" ]]; then echo "macOS only" >&2; exit 1; fi
+if ! command -v brew >/dev/null 2>&1; then echo "Install Homebrew first" >&2; exit 1; fi
+if ! command -v llama-server >/dev/null 2>&1; then brew install llama.cpp; fi
 
-if ! command -v llama-server >/dev/null 2>&1; then
-  brew install llama.cpp
-fi
+DIR="${HOME}/Library/Application Support/Meeting-to-Action Assistant/models"
+mkdir -p "$DIR"
 
-MODEL_DIR="${HOME}/Library/Application Support/Meeting-to-Action Assistant/models"
-MODEL_NAME="Qwen3.5-0.8B-UD-Q4_K_XL.gguf"
-SOURCE="https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/${MODEL_NAME}?download=true"
-mkdir -p "$MODEL_DIR"
-TARGET="$MODEL_DIR/$MODEL_NAME"
-
-if [[ -s "$TARGET" ]]; then
-  echo "Model already downloaded: $TARGET"
-else
-  echo "Downloading Qwen3.5-0.8B to $TARGET"
-  TEMP="$TARGET.partial"
-  trap 'rm -f "$TEMP"' EXIT
-  curl --fail --location --retry 3 --output "$TEMP" "$SOURCE"
-  mv "$TEMP" "$TARGET"
+fetch_verified() {
+  local name="$1" repo="$2" expected="$3" target="$DIR/$1"
+  if [[ -f "$target" ]]; then
+    local existing
+    existing="$(shasum -a 256 "$target" | awk '{print $1}')"
+    if [[ "$existing" == "$expected" ]]; then echo "Verified existing: $target"; return; fi
+    echo "Existing model checksum differs: $target" >&2
+    exit 1
+  fi
+  local temp="$target.partial"
+  trap 'rm -f "$temp"' EXIT
+  curl --fail --location --retry 3 --continue-at - --output "$temp" \
+    "https://huggingface.co/unsloth/${repo}/resolve/main/${name}"
+  local actual
+  actual="$(shasum -a 256 "$temp" | awk '{print $1}')"
+  if [[ "$actual" != "$expected" ]]; then echo "Checksum mismatch: $name" >&2; exit 1; fi
+  mv "$temp" "$target"
   trap - EXIT
-fi
+  echo "Verified: $target"
+}
 
-echo
+fetch_verified "Qwen3.5-0.8B-UD-Q4_K_XL.gguf" "Qwen3.5-0.8B-GGUF" \
+  "3177ebd67afe4438374da19e690bc1b98756f7e0fea9240e1be404336156a7b5"
+fetch_verified "Qwen3.5-4B-Q4_K_M.gguf" "Qwen3.5-4B-GGUF" \
+  "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+
 echo "llama.cpp executable: $(command -v llama-server)"
-echo "Model: $TARGET"
-echo "Model SHA256:"
-shasum -a 256 "$TARGET"
-echo
-echo "To start from Terminal (or use Start llama.cpp in Configuration):"
-echo "llama-server --host 127.0.0.1 --port 8080 -m \"$TARGET\" -c 8192 --jinja"
+echo "Models: $DIR"
+echo "Both local models are installed. Select Refresh Local Files in Configuration."
