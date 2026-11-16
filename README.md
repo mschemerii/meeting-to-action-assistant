@@ -8,7 +8,7 @@ A local-first desktop prototype for converting meeting transcripts into evidence
 
 ## Week 4 scope
 
-Week 4 establishes the private source repository, a Python 3.12 environment, a minimal PySide6 macOS desktop window, and a runnable pytest smoke test. The window has three navigation views: **Meetings**, **Action Items**, and **Search History**. These views are scaffolding only: they do not yet process transcripts, call a model, persist records, or search history.
+Week 4 establishes the private source repository, a Python 3.12 environment, a minimal PySide6 macOS desktop window, and a runnable pytest smoke test. The desktop now has four views: **Meetings**, **Action Items**, **Search History**, and **Configuration**. Meetings offers a read-only TXT preview; Action Items displays database counts; Configuration can initialize or test the SQLite database, configure a localhost LLM, test a real model response, and save local settings. Extraction, RAG search, and completion updates are still future milestones.
 
 ## Quick start (macOS)
 
@@ -24,6 +24,16 @@ python -m meeting_to_action
 
 Run tests with `python -m pytest`.
 
+### First launch
+
+1. Open **Configuration** and choose a database path (the default is under your local user application-data directory).
+2. Select **Initialize / Check Schema** to create the SQLite database and all ten current tables.
+3. Select **Test Database** to verify schema, integrity, foreign keys, and write access.
+4. Start LM Studio or llama.cpp with its OpenAI-compatible server running locally. Enter the local `/v1` URL and optional model ID, then select **Test LLM Response**.
+5. Select **Save Configuration** to preserve paths and model settings between runs.
+
+A successful LLM check means the configured model returned nonempty text to a simple test prompt, not that its decision-extraction quality has been validated. Tests use a simulated local LLM and do not download model weights.
+
 ## Current baseline
 
 The Week 3 and Milestone 1 notebooks use four synthetic transcripts, exact-evidence matching and precision/recall/F1 metrics. Demonstration metrics are **not measured model performance**. Real Qwen3.5-0.8B inference must be executed before making empirical performance claims. Place the existing notebooks in `notebooks/`; do not rewrite their experimental definitions.
@@ -33,7 +43,7 @@ The Week 3 and Milestone 1 notebooks use four synthetic transcripts, exact-evide
 - `src/meeting_to_action/`: installable application package and desktop shell.
 - `tests/`: reproducible software tests.
 - `notebooks/`: baseline and future evaluation experiments.
-- `docs/`: methods and architectural decisions.
+- `docs/`: methods, architecture and the SQLite table definitions (see `docs/database.md`).
 
 ## Planned milestones
 
