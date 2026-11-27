@@ -6,9 +6,11 @@ Schema version 1 is additive; existing databases are never deleted or reset.
 from __future__ import annotations
 
 import sqlite3
+import hashlib
+from uuid import uuid4
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -140,9 +142,28 @@ def initialize_database(path: str | Path) -> Path:
         version = int(conn.execute("PRAGMA user_version").fetchone()[0])
         if version > SCHEMA_VERSION:
             raise RuntimeError(f"Database version {version} is newer than supported {SCHEMA_VERSION}")
-        if version < SCHEMA_VERSION:
+        if version == 0:
             conn.executescript(DDL)
-            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            version = 1
+        if version < 2:
+            # Explicit, additive migration: never drop or overwrite a Week 4 table.
+            conn.execute("BEGIN")
+            try:
+                conn.execute("""
+                    CREATE TABLE IF NOT EXISTS meeting_processing (
+                        meeting_id TEXT PRIMARY KEY REFERENCES meetings(id) ON DELETE CASCADE,
+                        model_id TEXT,
+                        status TEXT NOT NULL DEFAULT 'imported'
+                            CHECK (status IN ('imported','processing','completed','partial','error')),
+                        error_message TEXT,
+                        processed_at TEXT
+                    )
+                """)
+                conn.execute("PRAGMA user_version = 2")
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         missing = set(table_names()) - set(
             row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -158,7 +179,7 @@ def table_names() -> tuple[str, ...]:
     return (
         "meetings", "decisions", "action_items", "action_status_events",
         "blockers", "open_questions", "evidence_spans",
-        "transcript_chunks", "chunk_embeddings", "app_health",
+        "transcript_chunks", "chunk_embeddings", "app_health", "meeting_processing",
     )
 
 
@@ -204,3 +225,149 @@ def database_health(path: str | Path) -> dict[str, object]:
             "SELECT COUNT(*) FROM action_items WHERE status='open'"
         ).fetchone()[0]
     return {"path": str(target), "schema_version": version, "tables": len(table_names()), "counts": counts}
+
+
+def _connection(path: str | Path) -> sqlite3.Connection:
+    """Open an already initialized database with foreign keys enforced."""
+    db = Path(path).expanduser().resolve()
+    if not db.is_file():
+        raise FileNotFoundError(f"Database not initialized: {db}")
+    conn = sqlite3.connect(db.as_uri() + "?mode=rw", uri=True, timeout=10)
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def import_meeting(path: str | Path, transcript) -> tuple[str, bool]:
+    """Insert meeting or return its existing ID if identical content was imported."""
+    digest = hashlib.sha256(transcript.transcript_text.encode("utf-8")).hexdigest()
+    with _connection(path) as conn:
+        existing = conn.execute(
+            "SELECT id FROM meetings WHERE content_sha256 = ? LIMIT 1", (digest,)
+        ).fetchone()
+        if existing:
+            return existing[0], False
+        meeting_id = str(uuid4())
+        conn.execute(
+            """INSERT INTO meetings
+            (id, title, source_filename, source_type, transcript_text, content_sha256)
+            VALUES (?, ?, ?, ?, ?, ?)""",
+            (meeting_id, transcript.source_filename, transcript.source_filename,
+             transcript.source_type, transcript.transcript_text, digest)
+        )
+        conn.execute(
+            "INSERT INTO meeting_processing (meeting_id, status) VALUES (?, 'imported')",
+            (meeting_id,)
+        )
+    return meeting_id, True
+
+
+def list_meetings(path: str | Path) -> list[dict]:
+    with _connection(path) as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(row) for row in conn.execute(
+            """SELECT m.id, m.source_filename, m.imported_at,
+                      COALESCE(p.status,'imported') AS status, p.model_id, p.error_message
+               FROM meetings m LEFT JOIN meeting_processing p ON p.meeting_id=m.id
+               ORDER BY m.imported_at DESC, m.rowid DESC"""
+        )]
+
+
+def get_meeting(path: str | Path, meeting_id: str) -> dict:
+    with _connection(path) as conn:
+        conn.row_factory = sqlite3.Row
+        record = conn.execute("SELECT * FROM meetings WHERE id=?", (meeting_id,)).fetchone()
+        if record is None:
+            raise KeyError(f"Unknown meeting: {meeting_id}")
+        return dict(record)
+
+
+def set_processing_status(path: str | Path, meeting_id: str, status: str,
+                          model_id: str | None = None, error: str | None = None) -> None:
+    if status not in {"processing", "error"}:
+        raise ValueError("Invalid transient processing status")
+    with _connection(path) as conn:
+        conn.execute(
+            """INSERT INTO meeting_processing(meeting_id,status,model_id,error_message)
+               VALUES (?,?,?,?)
+               ON CONFLICT(meeting_id) DO UPDATE SET
+               status=excluded.status, model_id=excluded.model_id,
+               error_message=excluded.error_message""",
+            (meeting_id, status, model_id, error)
+        )
+
+
+def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
+    """Replace one meeting's extraction atomically; preserve unrelated meetings."""
+    mapping = (("decisions", "decisions", "statement", "decision_id"),
+               ("action_items", "action_items", "description", "action_id"),
+               ("blockers", "blockers", "description", "blocker_id"),
+               ("unresolved_questions", "open_questions", "question", "question_id"))
+    with _connection(path) as conn:
+        if conn.execute("SELECT 1 FROM meetings WHERE id=?", (meeting_id,)).fetchone() is None:
+            raise KeyError(f"Unknown meeting: {meeting_id}")
+        # Old evidence is removed first; delete child items without touching status history
+        # of any other meeting.
+        conn.execute("DELETE FROM evidence_spans WHERE meeting_id=?", (meeting_id,))
+        for _, table, _, _ in mapping:
+            conn.execute(f"DELETE FROM {table} WHERE meeting_id=?", (meeting_id,))
+        for kind, table, field, evidence_field in mapping:
+            for item in result["verified"][kind]:
+                item_id = str(uuid4())
+                if kind == "action_items":
+                    conn.execute(
+                        """INSERT INTO action_items(id, meeting_id, description, owner, due_date)
+                           VALUES (?,?,?,?,?)""",
+                        (item_id, meeting_id, item[field], item["owner"], item["due_date"])
+                    )
+                else:
+                    conn.execute(
+                        f"INSERT INTO {table} (id, meeting_id, {field}) VALUES (?,?,?)",
+                        (item_id, meeting_id, item[field])
+                    )
+                conn.execute(
+                    f"""INSERT INTO evidence_spans
+                        (id, meeting_id, {evidence_field}, quotation, start_char, end_char)
+                        VALUES (?,?,?,?,?,?)""",
+                    (str(uuid4()), meeting_id, item_id, item["evidence"],
+                     item["start_char"], item["end_char"])
+                )
+        status = "partial" if result["rejected"] else "completed"
+        conn.execute(
+            """INSERT INTO meeting_processing
+               (meeting_id, model_id, status, error_message, processed_at)
+               VALUES (?,?,?,?,CURRENT_TIMESTAMP)
+               ON CONFLICT(meeting_id) DO UPDATE SET
+               model_id=excluded.model_id, status=excluded.status,
+               error_message=excluded.error_message, processed_at=excluded.processed_at""",
+            (meeting_id, result["model"], status,
+             "\n".join(result["rejected"]) if result["rejected"] else None)
+        )
+
+
+def list_action_items(path: str | Path) -> list[dict]:
+    with _connection(path) as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(row) for row in conn.execute(
+            """SELECT a.id, a.meeting_id, a.description, a.owner, a.due_date,
+                      m.source_filename, e.quotation, e.start_char, e.end_char
+               FROM action_items a JOIN meetings m ON m.id=a.meeting_id
+               LEFT JOIN evidence_spans e ON e.action_id=a.id
+               ORDER BY a.created_at DESC"""
+        )]
+
+
+def get_extraction(path: str | Path, meeting_id: str) -> dict:
+    queries = {"decisions": ("decisions", "decision_id"),
+               "action_items": ("action_items", "action_id"),
+               "blockers": ("blockers", "blocker_id"),
+               "unresolved_questions": ("open_questions", "question_id")}
+    with _connection(path) as conn:
+        conn.row_factory = sqlite3.Row
+        data = {}
+        for kind, (table, evidence_field) in queries.items():
+            data[kind] = [dict(row) for row in conn.execute(
+                f"""SELECT t.*, e.quotation, e.start_char, e.end_char
+                    FROM {table} t LEFT JOIN evidence_spans e
+                    ON e.{evidence_field}=t.id WHERE t.meeting_id=?""", (meeting_id,)
+            )]
+        return data
