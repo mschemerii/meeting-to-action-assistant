@@ -1,0 +1,58 @@
+"""Local extraction transport and scoring regression tests (no model required)."""
+import json
+import pytest
+
+from meeting_to_action import extraction
+from meeting_to_action.evaluation import evaluate
+
+
+def test_extraction_uses_local_model_and_evidence(monkeypatch):
+    transcript = "Sam: I will deliver the notes tomorrow."
+    payload = {"decisions": [], "action_items": [{
+        "description": "Deliver the notes", "owner": "Sam", "due_date": "tomorrow",
+        "evidence": transcript}], "blockers": [], "unresolved_questions": []}
+    calls = []
+    def fake_request(url, data=None, timeout=30):
+        calls.append((url, data))
+        if url.endswith("/models"):
+            return {"data": [{"id": "Qwen3.5-4B-Q4_K_M.gguf"}]}
+        return {"choices": [{"message": {"content": json.dumps(payload)}}]}
+    monkeypatch.setattr(extraction, "_json_request", fake_request)
+    outcome = extraction.extract_meeting(transcript, "http://127.0.0.1:8080/v1",
+                                         "Qwen3.5-4B-Q4_K_M.gguf")
+    assert outcome["model"] == "Qwen3.5-4B-Q4_K_M.gguf"
+    assert outcome["schema_valid"]
+    assert len(outcome["verified"]["action_items"]) == 1
+    assert calls[1][1]["temperature"] == 0
+    assert calls[1][1]["reasoning_effort"] == "none"
+
+
+def test_invalid_json_fails(monkeypatch):
+    monkeypatch.setattr(extraction, "_json_request",
+                        lambda *args, **kwargs: {"data": [{"id": "model"}]}
+                        if args[0].endswith("/models")
+                        else {"choices": [{"message": {"content": "NOT JSON"}}]})
+    with pytest.raises(ValueError, match="invalid JSON"):
+        extraction.extract_meeting("Alex: Approved.", "http://localhost:8080/v1")
+
+
+def test_cloud_urls_rejected():
+    with pytest.raises(ValueError, match="local"):
+        extraction.extract_meeting("Alex: Approved.", "https://api.example.com/v1")
+
+
+def test_evaluation_is_exact_not_semantic():
+    transcript = "Sam: I will finish the report."
+    ref = [{"id": "a", "transcript": transcript, "decisions": [],
+            "action_items": [{"description": "Finish report", "owner": "Sam",
+                              "due_date": None, "evidence": transcript}],
+            "blockers": [], "unresolved_questions": []}]
+    pred = [{"id": "a", "schema_valid": True, "decisions": [],
+             "action_items": [{"description": "Finish report", "owner": "Sam",
+                               "due_date": None, "evidence": transcript}],
+             "blockers": [], "unresolved_questions": []}]
+    metrics = evaluate(ref, pred)
+    assert metrics["overall_item_text_matching"]["f1"] == 1.0
+    assert metrics["evidence_validity"]["rate"] == 1.0
+    assert metrics["owner_accuracy_on_text_matched_actions"]["rate"] == 1.0
+    assert "Not measured" in metrics["semantic_correctness"]
