@@ -1,0 +1,75 @@
+"""Deterministic extraction schema and source-quotation verification."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+KINDS = ("decisions", "action_items", "blockers", "unresolved_questions")
+TEXT_KEYS = {"decisions": "statement", "action_items": "description",
+             "blockers": "description", "unresolved_questions": "question"}
+
+
+@dataclass(frozen=True)
+class EvidenceMatch:
+    quotation: str
+    start_char: int
+    end_char: int
+
+
+def match_evidence(transcript: str, quotation: str) -> EvidenceMatch | None:
+    """Locate quoted words with flexible whitespace, retaining source offsets."""
+    if not isinstance(quotation, str) or not quotation.strip():
+        return None
+    candidates = [quotation.strip()]
+    # Allow the model to add an unneeded speaker prefix, but never change words.
+    without_label = re.sub(r"^[\w .'-]{1,60}:\s*", "", quotation.strip())
+    if without_label != candidates[0]:
+        candidates.append(without_label)
+    for candidate in candidates:
+        tokens = re.findall(r"\S+", candidate)
+        if not tokens:
+            continue
+        pattern = r"\s+".join(re.escape(token) for token in tokens)
+        result = re.search(pattern, transcript)
+        if result:
+            return EvidenceMatch(transcript[result.start():result.end()],
+                                 result.start(), result.end())
+    return None
+
+
+def validate_extraction(payload: object, transcript: str) -> tuple[dict, list[str]]:
+    """Validate shape/types and evidence; do not claim semantic correctness."""
+    if not isinstance(payload, dict) or set(payload) != set(KINDS):
+        raise ValueError(f"Extraction JSON must contain exactly: {', '.join(KINDS)}")
+    verified = {kind: [] for kind in KINDS}
+    errors: list[str] = []
+    for kind in KINDS:
+        items = payload[kind]
+        if not isinstance(items, list):
+            raise ValueError(f"{kind} must be an array")
+        expected = {TEXT_KEYS[kind], "evidence"}
+        if kind == "action_items":
+            expected |= {"owner", "due_date"}
+        for index, item in enumerate(items):
+            label = f"{kind}[{index}]"
+            if not isinstance(item, dict) or set(item) != expected:
+                errors.append(f"{label}: invalid fields")
+                continue
+            statement = item[TEXT_KEYS[kind]]
+            if not isinstance(statement, str) or not statement.strip():
+                errors.append(f"{label}: missing statement")
+                continue
+            if kind == "action_items" and any(
+                value is not None and (not isinstance(value, str) or not value.strip())
+                for value in (item["owner"], item["due_date"])
+            ):
+                errors.append(f"{label}: owner and due_date must be nonempty strings or null")
+                continue
+            match = match_evidence(transcript, item["evidence"])
+            if not match:
+                errors.append(f"{label}: quotation absent from transcript")
+                continue
+            verified[kind].append({**item, "evidence": match.quotation,
+                                    "start_char": match.start_char, "end_char": match.end_char})
+    return verified, errors
