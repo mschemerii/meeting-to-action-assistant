@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 import hashlib
+from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
 
@@ -227,14 +228,19 @@ def database_health(path: str | Path) -> dict[str, object]:
     return {"path": str(target), "schema_version": version, "tables": len(table_names()), "counts": counts}
 
 
-def _connection(path: str | Path) -> sqlite3.Connection:
-    """Open an already initialized database with foreign keys enforced."""
+@contextmanager
+def _connection(path: str | Path):
+    """Manage transaction and close an initialized SQLite connection."""
     db = Path(path).expanduser().resolve()
     if not db.is_file():
         raise FileNotFoundError(f"Database not initialized: {db}")
     conn = sqlite3.connect(db.as_uri() + "?mode=rw", uri=True, timeout=10)
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def import_meeting(path: str | Path, transcript) -> tuple[str, bool]:
