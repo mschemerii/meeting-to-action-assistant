@@ -4,6 +4,8 @@ Usage: python scripts/run_week5_evaluation.py
 Results are written to Git-ignored results/week5/.
 """
 import json
+import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from meeting_to_action.configuration import llm_model, llm_url
@@ -24,10 +26,19 @@ def main():
                             **response["verified"]})
         print(f"{case['id']}: {response['model']}, rejected={len(response['rejected'])}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    (OUTPUT / "predictions.json").write_text(json.dumps(predictions, indent=2), encoding="utf-8")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    # Always create a unique directory; never overwrite a prior research run.
+    run_dir = Path(tempfile.mkdtemp(prefix=f"run_{timestamp}_", dir=OUTPUT))
+    (run_dir / "predictions.json").write_text(json.dumps(predictions, indent=2), encoding="utf-8")
     metrics = evaluate(reference, predictions)
-    (OUTPUT / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (run_dir / "run_info.json").write_text(json.dumps({
+        "model": llm_model(), "evaluated_at_utc": timestamp,
+        "dataset": "data/week5_labeled_examples.json",
+        "semantic_adjudication": "pending manual review"
+    }, indent=2), encoding="utf-8")
     print(json.dumps(metrics, indent=2))
+    print(f"Saved new evaluation run: {run_dir}")
     print("Semantic item accuracy still requires human adjudication.")
 
 
