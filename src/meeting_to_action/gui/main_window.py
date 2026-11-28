@@ -7,7 +7,7 @@ import socket
 from PySide6.QtCore import QThread, Signal, Qt, QProcess
 from PySide6.QtWidgets import (
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
+    QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
     QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -16,12 +16,17 @@ from meeting_to_action.configuration import (
 )
 from meeting_to_action.llm_health import test_llm, normalized_local_base_url, wait_for_local_model
 from meeting_to_action.local_runtime import runtime_status
-from meeting_to_action.storage import database_health, initialize_database
+from meeting_to_action.storage import (
+    database_health, initialize_database, import_meeting, list_meetings, get_meeting,
+    get_extraction, list_action_items, save_extraction, set_processing_status
+)
+from meeting_to_action.ingestion import read_transcript
+from meeting_to_action.extraction import extract_meeting
 
 SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
 DESCRIPTIONS = (
-    "Import a plain-text transcript to preview it. Extraction is scheduled for Week 5.",
-    "Action-item tracking and completion will be implemented in Week 7.",
+    "Import TXT, DOCX or text-based PDF files, process locally, and inspect evidence.",
+    "Review extracted actions and jump to their transcript evidence; tracking comes in Week 7.",
     "Evidence-supported historical retrieval will be implemented in Week 6.",
     "Check local database integrity and verify the LLM answers a real prompt.",
 )
@@ -78,7 +83,7 @@ class MainWindow(QMainWindow):
         self.navigation.currentRowChanged.connect(self._on_navigation)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Week 4 — local desktop foundation")
+        self.statusBar().showMessage("Week 5 — transcript extraction")
 
     @staticmethod
     def _page(title: str, description: str):
@@ -95,19 +100,30 @@ class MainWindow(QMainWindow):
 
     def _build_meetings_page(self):
         page, layout = self._page(SECTIONS[0], DESCRIPTIONS[0])
-        row = QHBoxLayout()
-        select = QPushButton("Open TXT Preview")
-        select.clicked.connect(self._preview_transcript)
-        row.addWidget(select)
-        row.addStretch()
-        layout.addLayout(row)
-        self.preview_file_label = QLabel("No transcript selected")
+        controls = QHBoxLayout()
+        self.import_button = QPushButton("Import Transcript")
+        self.import_button.clicked.connect(self._import_transcript)
+        self.process_button = QPushButton("Process Selected Meeting")
+        self.process_button.clicked.connect(self._process_meeting)
+        controls.addWidget(self.import_button)
+        controls.addWidget(self.process_button)
+        layout.addLayout(controls)
+        self.meeting_status = QLabel("Select a meeting or import a transcript.")
+        layout.addWidget(self.meeting_status)
+        self.meetings_list = QListWidget()
+        self.meetings_list.currentItemChanged.connect(self._show_selected_meeting)
+        layout.addWidget(self.meetings_list, 1)
+        self.preview_file_label = QLabel("Original transcript")
+        layout.addWidget(self.preview_file_label)
         self.transcript_preview = QPlainTextEdit()
         self.transcript_preview.setReadOnly(True)
-        self.transcript_preview.setPlaceholderText("Select a plain-text transcript to preview.")
-        layout.addWidget(self.preview_file_label)
-        layout.addWidget(self.transcript_preview)
+        layout.addWidget(self.transcript_preview, 2)
+        layout.addWidget(QLabel("Extracted information and supporting evidence"))
+        self.meeting_results = QPlainTextEdit()
+        self.meeting_results.setReadOnly(True)
+        layout.addWidget(self.meeting_results, 2)
         self.pages.addWidget(page)
+        self._refresh_meetings()
 
     def _build_actions_page(self):
         page, layout = self._page(SECTIONS[1], DESCRIPTIONS[1])
@@ -116,7 +132,11 @@ class MainWindow(QMainWindow):
         self.refresh_summary_button.clicked.connect(self._refresh_summary)
         layout.addWidget(self.action_summary)
         layout.addWidget(self.refresh_summary_button)
-        layout.addStretch()
+        self.actions_list = QListWidget()
+        self.actions_list.itemActivated.connect(self._navigate_to_action)
+        self.actions_list.itemDoubleClicked.connect(self._navigate_to_action)
+        layout.addWidget(self.actions_list)
+        layout.addWidget(QLabel("Double-click an action to inspect its transcript evidence."))
         self.pages.addWidget(page)
 
     def _build_search_page(self):
@@ -325,8 +345,11 @@ class MainWindow(QMainWindow):
         )
 
     def _on_navigation(self, index):
-        if index == 1:
+        if index == 0:
+            self._refresh_meetings()
+        elif index == 1:
             self._refresh_summary()
+            self._refresh_actions()
         elif index == 3:
             self._check_local_files()
 
@@ -455,7 +478,7 @@ class MainWindow(QMainWindow):
                 self.llama_process.waitForFinished(1500)
         super().closeEvent(event)
 
-    def _preview_transcript(self):
+    def _unused_preview_transcript(self):
         filename, _ = QFileDialog.getOpenFileName(
             self, "Choose plain-text transcript", "", "Text transcripts (*.txt)"
         )
@@ -469,3 +492,124 @@ class MainWindow(QMainWindow):
         self.preview_file_label.setText(Path(filename).name)
         self.transcript_preview.setPlainText(raw)
         self.statusBar().showMessage(f"Previewing {len(raw)} characters; not imported")
+
+    def _refresh_meetings(self, select_id=None):
+        self.meetings_list.blockSignals(True)
+        self.meetings_list.clear()
+        try:
+            path = self.database_input.text() if hasattr(self, "database_input") else database_path()
+            if Path(path).is_file():
+                for meeting in list_meetings(path):
+                    label = f"{meeting['source_filename']} — {meeting['status']}"
+                    item = QListWidgetItem(label)
+                    item.setData(Qt.ItemDataRole.UserRole, meeting["id"])
+                    self.meetings_list.addItem(item)
+                    if meeting["id"] == select_id:
+                        self.meetings_list.setCurrentItem(item)
+        except Exception as error:
+            self.meeting_status.setText("Unable to list meetings: " + str(error))
+        finally:
+            self.meetings_list.blockSignals(False)
+        if select_id:
+            self._show_selected_meeting()
+
+    def _show_selected_meeting(self, *_):
+        item = self.meetings_list.currentItem()
+        if item is None:
+            return
+        try:
+            meeting_id = item.data(Qt.ItemDataRole.UserRole)
+            path = self.database_input.text()
+            record = get_meeting(path, meeting_id)
+            self.preview_file_label.setText(record["source_filename"] or record["title"])
+            self.transcript_preview.setPlainText(record["transcript_text"])
+            outputs = get_extraction(path, meeting_id)
+            lines = []
+            for kind in ("decisions", "action_items", "blockers", "unresolved_questions"):
+                lines.append(kind.replace("_", " ").title() + ":")
+                for entry in outputs[kind]:
+                    description = entry.get("statement") or entry.get("description") or entry.get("question")
+                    detail = ""
+                    if kind == "action_items":
+                        detail = f" | owner: {entry['owner'] or 'unassigned'} | due: {entry['due_date'] or 'unspecified'}"
+                    lines.append(f" • {description}{detail}")
+                    lines.append(f"   Evidence: {entry.get('quotation') or '(none)'}")
+                if not outputs[kind]:
+                    lines.append(" (none)")
+                lines.append("")
+            self.meeting_results.setPlainText("\n".join(lines))
+        except Exception as error:
+            self.meeting_status.setText("Unable to display meeting: " + str(error))
+
+    def _import_transcript(self):
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Import transcript", "", "Transcripts (*.txt *.docx *.pdf)"
+        )
+        if not filename:
+            return
+        path = self.database_input.text()
+        def operation():
+            transcript = read_transcript(filename)
+            initialize_database(path)
+            return import_meeting(path, transcript)
+        def show(result):
+            meeting_id, created = result
+            self.meeting_status.setText("Imported meeting" if created else "Already imported — showing existing meeting")
+            self._refresh_meetings(meeting_id)
+        self._run_operation(operation, self.import_button, self.meeting_status, show)
+
+    def _process_meeting(self):
+        item = self.meetings_list.currentItem()
+        if item is None:
+            self.meeting_status.setText("Select an imported meeting first.")
+            return
+        if not self._managed_model_ready or self.llama_process.state() == QProcess.ProcessState.NotRunning:
+            self.meeting_status.setText("Start the managed local model and wait until ready.")
+            return
+        path = self.database_input.text()
+        meeting_id = item.data(Qt.ItemDataRole.UserRole)
+        endpoint = self.llm_url_input.text()
+        model = self.llm_model_input.text()
+        def operation():
+            record = get_meeting(path, meeting_id)
+            set_processing_status(path, meeting_id, "processing", model)
+            try:
+                result = extract_meeting(record["transcript_text"], endpoint, model)
+                save_extraction(path, meeting_id, result)
+                return result
+            except Exception as error:
+                set_processing_status(path, meeting_id, "error", model, str(error))
+                raise
+        def show(result):
+            status = "completed" if not result["rejected"] else "partial"
+            self.meeting_status.setText(
+                f"Extraction {status} using {result['model']}; "
+                f"{len(result['rejected'])} unsupported/invalid items."
+            )
+            self._refresh_meetings(meeting_id)
+        self._run_operation(operation, self.process_button, self.meeting_status, show)
+
+    def _refresh_actions(self):
+        self.actions_list.clear()
+        try:
+            if not Path(self.database_input.text()).is_file():
+                return
+            for action in list_action_items(self.database_input.text()):
+                label = (f"{action['description']} | {action['owner'] or 'Unassigned'} | "
+                         f"{action['due_date'] or 'No due date'}")
+                item = QListWidgetItem(label)
+                item.setData(Qt.ItemDataRole.UserRole, action)
+                self.actions_list.addItem(item)
+        except Exception as error:
+            self.action_summary.setText("Unable to load actions: " + str(error))
+
+    def _navigate_to_action(self, item):
+        action = item.data(Qt.ItemDataRole.UserRole)
+        self.navigation.setCurrentRow(0)
+        self._refresh_meetings(action["meeting_id"])
+        if action.get("start_char") is not None:
+            cursor = self.transcript_preview.textCursor()
+            cursor.setPosition(action["start_char"])
+            cursor.setPosition(action["end_char"], cursor.MoveMode.KeepAnchor)
+            self.transcript_preview.setTextCursor(cursor)
+            self.transcript_preview.ensureCursorVisible()

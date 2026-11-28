@@ -2,43 +2,55 @@
 
 **Michael Schemer — Maryville University**
 
-The repository preserves the Week 3 research artifacts and provides local Week 4 experiments:
+The notebooks preserve early experiments. Week 5's executable ingestion and extraction pipeline is in the Python package, with evaluation fixtures under `data/` and a command-line benchmark runner.
 
 | Notebook | Purpose |
 |---|---|
-| `DSCI598_Week3_Meeting_to_Action_Michael_Schemer.ipynb` | Four synthetic transcripts, manually labeled reference items, schema validation and demonstration scoring; demonstration metrics are not actual inference results |
-| `DSCI598_Milestone1_Qwen3.5_0.8B_Colab_Michael_Schemer.ipynb` | Earlier Colab experiment setup; do not assume it reports validated local inference |
-| `milestone1_local_baseline.ipynb` | Local llama.cpp 0.8B baseline on the Week 3 examples |
-| `week4_model_comparison.ipynb` | Actual sequential local comparison of 0.8B and 4B on frozen reference items |
+| `DSCI598_Week3_Meeting_to_Action_Michael_Schemer.ipynb` | Four synthetic transcripts, reference labels, schema checks, and demonstration scoring (not verified local model results) |
+| `DSCI598_Milestone1_Qwen3.5_0.8B_Colab_Michael_Schemer.ipynb` | Earlier Colab experiment setup |
+| `milestone1_local_baseline.ipynb` | Local llama.cpp 0.8B baseline on early examples |
+| `week4_model_comparison.ipynb` | Actual sequential local comparison of 0.8B and 4B with frozen reference items |
 
-## Running locally
-
-With the project's virtual environment active, run:
+## Running notebooks locally
 
 ```bash
 python -m pip install jupyterlab
 python -m jupyter lab
 ```
 
-Open `notebooks/week4_model_comparison.ipynb`. Jupyter may set the kernel's working directory to `notebooks/`, even when launched from the repository root. Resolve the repository root before resolving `models/`, `runtime/`, and `results/`. The output belongs in `<repository>/results/model_comparison/week4_model_comparison.json`, not `notebooks/results/`. Those generated files are ignored by Git.
+When Jupyter sets the working directory to `notebooks/`, resolve repository-local `models/`, `runtime/`, and `results/` from the repository root. Save executed copies under ignored `results/` if tracked notebook outputs or metadata change.
 
-Jupyter execution can dirty tracked notebooks by saving cell outputs/metadata. Preserve an executed copy in `results/` before restoring the tracked notebook; avoid destroying code edits.
+## Historical Week 4 results
 
-## Actual Week 4 observations
+Both models returned **4/4 valid structured responses** on the original four synthetic transcripts.
 
-The actual local run contains four transcripts with **three reference decisions and three reference actions**. The two models each produced **4/4 valid structured extraction responses**.
-
-| Metric (strict exact-span scoring) | 0.8B | 4B |
+| Metric (strict exact-evidence matching) | 0.8B | 4B |
 |---|---:|---:|
 | Decision F1 | 0.286 | 0.333 |
 | Action F1 | 0.000 | 0.000 |
 | Overall F1 | 0.200 | 0.167 |
-| Total inference time | 1.61 s | 3.52 s |
+| Aggregate inference time | 1.61 s | 3.52 s |
 
-**Important:** Evidence matching requires an exact match between the full predicted quotation and the human reference span. The 4B model extracted all six intended items with sensible classifications and owners, and correctly left the unresolved meeting empty. But several quotations contained speaker names or surrounding clauses, so the scorer counted them as false positives and reference spans as false negatives. The 0.8B model omitted all action items and included a proposed, unconfirmed decision. Preserve the original strict-scoring figures as experimental results; do not misinterpret them as semantic extraction accuracy.
+The 4B outputs contained the intended decision/action content with sensible owners, but differences in quotation boundaries lowered strict scores. Retain this historic policy and its results instead of relabeling them as semantic accuracy.
 
-## Week 5 evaluation work (planned)
+## Week 5 evaluation (implemented outside notebooks)
 
-Keep the frozen Week 4 comparison unchanged as a reproducible baseline. Build a separately labeled, expanded test set with ambiguous proposals, accepted actions, unassigned requests, blockers and unresolved questions. Measure item-level precision/recall/F1, evidence validity, owner attribution and schema compliance **separately** from literal evidence-span agreement. Run actual local inference and report results honestly; do not invent model scores.
+Week 5 now imports TXT/DOCX/text PDF, extracts with local Qwen3.5-4B, verifies evidence, and stores results in SQLite. The four-meeting synthetic fixture is `data/week5_labeled_examples.json`, with **seven reference items**. Human-reviewed semantic item-level scores are tracked separately from automatically normalized text matching.
 
-The four synthetic examples are insufficient to claim real-world reliability.
+| Qwen3.5-4B prompt version | Semantic TP | FP | FN | F1 |
+|---|---:|---:|---:|---:|
+| Initial Week 5 | 6 | 3 | 1 | **0.750** |
+| First classification refinement | 5 | 0 | 2 | **0.833** |
+| WK5-04-focused refinement | 4 | 0 | 3 | **0.727** |
+
+WK5-04's budget approval and Chris's next-week review were recovered in the latest run; WK5-02's open request and WK5-03's blocker/open ownership question were omitted. The non-monotonic result means the current prompt is **not yet validated for acceptance**.
+
+Run the current experiment from the repository root with a local 4B server:
+
+```bash
+python scripts/run_week5_evaluation.py
+```
+
+Each invocation creates an ignored, uniquely named results directory. The initial model predictions and manual mapping are retained at `data/week5_baseline_predictions.json` and `data/week5_baseline_adjudication.json`. New predictions require **new** independent human adjudication before reporting semantic F1.
+
+The same four synthetic meetings were used repeatedly for prompt iterations; they are not an independent held-out test set. Results cannot establish production reliability or broad generalization. See [Week 5 evaluation notes](../docs/week5.md).

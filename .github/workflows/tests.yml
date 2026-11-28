@@ -2,7 +2,7 @@ name: Python checks
 
 on:
   push:
-    branches: [feature/week4-foundation]
+    branches: [feature/week5-extraction]
   pull_request:
     branches: [main]
 

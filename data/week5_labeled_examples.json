@@ -1,0 +1,73 @@
+[
+  {
+    "id": "wk5-01",
+    "transcript": "Alex: We have approved the revised onboarding checklist.\nSam: I will send the completed checklist to Alex by Friday.\nAlex: Great, that's assigned to Sam.\n",
+    "decisions": [
+      {
+        "statement": "Approved revised onboarding checklist",
+        "evidence": "Alex: We have approved the revised onboarding checklist."
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Send completed checklist to Alex",
+        "owner": "Sam",
+        "due_date": "Friday",
+        "evidence": "Sam: I will send the completed checklist to Alex by Friday."
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "wk5-02",
+    "transcript": "Jules: We could move the release to Tuesday.\nAlex: That is only a suggestion; no decision has been made.\nJules: Could Maya draft the notes?\nMaya: I'll need to check my schedule first.\n",
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "Whether Maya will draft the notes",
+        "evidence": "Maya: I'll need to check my schedule first."
+      }
+    ]
+  },
+  {
+    "id": "wk5-03",
+    "transcript": "Nina: We cannot start validation until the vendor provides the API credentials.\nOmar: Who owns getting those credentials?\nNina: We haven't assigned anyone yet.\nOmar: Please look into it, team.\n",
+    "decisions": [],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Validation blocked by missing vendor API credentials",
+        "evidence": "Nina: We cannot start validation until the vendor provides the API credentials."
+      }
+    ],
+    "unresolved_questions": [
+      {
+        "question": "Who will obtain API credentials",
+        "evidence": "Omar: Who owns getting those credentials?"
+      }
+    ]
+  },
+  {
+    "id": "wk5-04",
+    "transcript": "Pat: Can we confirm the budget?\nLee: Yes, finance approved $5,000 this morning.\nPat: When will the draft be ready?\nLee: It has already been completed and shared.\nChris: I will run the review next week, but there is no specific date yet.\n",
+    "decisions": [
+      {
+        "statement": "Finance approved $5,000 budget",
+        "evidence": "Lee: Yes, finance approved $5,000 this morning."
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Run the review",
+        "owner": "Chris",
+        "due_date": "next week",
+        "evidence": "Chris: I will run the review next week, but there is no specific date yet."
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  }
+]

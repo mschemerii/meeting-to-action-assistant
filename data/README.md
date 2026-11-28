@@ -1,13 +1,25 @@
-# Local database — DSCI 598
+# Data and SQLite — DSCI 598
 
-The working SQLite database is `data/meeting_to_action.sqlite3`. It is local and **ignored by Git**. The desktop application's **Configuration** screen initializes the existing schema and checks integrity and write access.
+The working database is `data/meeting_to_action.sqlite3`. It is local and **ignored by Git**. The desktop Configuration screen initializes the schema and checks integrity and write access.
 
-**Current state:** Week 4 established the database schema, migrations and health checks. The user-facing transcript import, extraction and persistence pipeline are **Week 5 planned work**, not yet available.
+## Implemented persistence (Week 5 branch)
 
-## Week 5 persistence requirements
+The Week 4 SQLite foundation was extended through an additive **schema v1 → v2 migration** that preserves existing data and adds meeting-processing metadata. The Week 5 pipeline supports transcript import, SHA-256 duplicate detection, structured extraction persistence, evidence offsets, associated owners and deadlines, processing status, and errors. The app reads stored meetings and action items after reopening. Database initialization, transactional writes, and import/error behavior are covered by automated tests.
 
-Extend the current schema through **non-destructive, versioned migrations**, preserving existing records. The ingestion/extraction workflow should store the meeting identity, source filename, import timestamp, original transcript text, extracted decisions, action items, explicit owners and deadlines, blockers, unresolved questions, supporting evidence, model identifier, processing status and errors. Use parameterized SQL, transactions and tests for duplicate imports, invalid evidence, rollback and reopening the database.
+Accepted source formats are UTF-8 TXT, DOCX, and selectable-text PDF. Scanned PDFs are not OCR-processed. Imported transcript text exceeding 24,000 characters cannot currently be processed by the extraction model and is rejected without silent truncation.
 
-Do not commit real transcripts, meeting information, SQLite databases or database exports. Back up an existing local database before applying schema changes; do not replace it with a blank file.
+## Committed synthetic evaluation data
 
-See [database design](../docs/database.md) and the [project status](../README.md).
+- `week5_labeled_examples.json`: four manually labeled, **synthetic** meeting transcripts used as reference annotations.
+- `week5_baseline_predictions.json`: actual, preserved initial Week 5 Qwen3.5-4B predictions.
+- `week5_baseline_adjudication.json`: explicit human-reviewed equivalence mappings for the initial Week 5 run.
+
+These files are research fixtures, not private meeting transcripts. The preserved initial semantic score is **F1 = 0.750** (6 true positives, 3 false positives, 1 false negative). Two subsequent local experimental runs yielded **0.833** and **0.727** F1, respectively; their results were reviewed in the project, but the later predictions are not committed as reference baselines here.
+
+Running `python scripts/run_week5_evaluation.py` from the repository root writes new, isolated result directories under `results/week5/` (ignored by Git). Do not overwrite the preserved reference predictions or claim automatic text matching is semantic scoring. See [Week 5 methodology](../docs/week5.md).
+
+## Safeguards
+
+Keep real transcripts, meeting information, SQLite files, database exports, and potentially sensitive results out of Git. Back up a working database before migration or repair; do not replace it with an empty one.
+
+See [database design](../docs/database.md) and [project status](../README.md).

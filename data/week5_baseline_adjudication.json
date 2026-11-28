@@ -1,0 +1,77 @@
+{
+  "dataset": "data/week5_labeled_examples.json",
+  "predictions": "data/week5_baseline_predictions.json",
+  "method": "Human semantic adjudication of 2026-11-27 local Qwen3.5-4B predictions; matched indices represent equivalent meanings within the same category.",
+  "cases": [
+    {
+      "id": "wk5-01",
+      "matches": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "notes": "Checklist approval and Sam's Friday commitment correctly identified."
+    },
+    {
+      "id": "wk5-02",
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "notes": "Missed unresolved question whether Maya would accept the drafting request."
+    },
+    {
+      "id": "wk5-03",
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "notes": "Unaccepted team request was incorrectly included as an action."
+    },
+    {
+      "id": "wk5-04",
+      "matches": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "notes": "Completed draft mistakenly classified as new decision; exact review date wrongly treated as unresolved question."
+    }
+  ]
+}
