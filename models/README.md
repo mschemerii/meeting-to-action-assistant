@@ -1,20 +1,35 @@
 # Local GGUF models — DSCI 598
 
-Place these downloaded, Git-ignored GGUF files in `models/`:
+The application uses local llama.cpp inference; the GGUF weights are **not** committed.
 
-- `Qwen3.5-4B-Q4_K_M.gguf` — **primary Week 5 extraction candidate**.
-- `Qwen3.5-0.8B-UD-Q4_K_XL.gguf` — lightweight research baseline.
+| Model file | Role |
+|---|---|
+| `Qwen3.5-4B-Q4_K_M.gguf` | Current Week 5 extraction and evaluation model |
+| `Qwen3.5-0.8B-UD-Q4_K_XL.gguf` | Smaller Week 4 research baseline |
 
-Run `bash scripts/setup_local_runtime.sh` to set up missing models/runtime or `bash scripts/migrate_local_assets.sh` to copy existing local assets without overwriting them. Model downloads and inference happen on your Mac; weights must not be committed.
+Install missing assets with `bash scripts/setup_local_runtime.sh` or copy existing files without overwriting them using `bash scripts/migrate_local_assets.sh`.
 
-## Selecting the configured model
+## Model configuration and availability
 
-In the PySide6 **Configuration** screen, choose the GGUF file and the project-local `llama-server` executable, then **Save Configuration**. Launch with `bash scripts/start_app.sh` from the repository root. The app starts the selected local model on localhost port **8080**, checks readiness and exposes the LLM response test. Restart the app after changing the selected GGUF.
+In the PySide6 **Configuration** screen select the GGUF and project-local `llama-server` executable, then **Save Configuration**. Launch with:
 
-A successful response test checks connectivity, **not** extraction correctness.
+```bash
+bash scripts/start_app.sh
+```
 
-## Baseline comparison
+The managed server uses `127.0.0.1:8080` by default. Restart the app after changing the model. The saved **model ID** must match the identifier returned by the local server:
 
-The Week 4 four-transcript local comparison produced valid structured output on 4/4 meetings for both models. Under strict exact-evidence scoring, the 0.8B decision/action F1 scores were **0.286/0.000** and the 4B scores were **0.333/0.000**. The 4B model nonetheless identified the six intended decisions/actions with correct owners; overly broad supporting quotation spans prevented most exact matches. These small-sample metrics should not be used as general performance claims.
+```bash
+curl -s http://127.0.0.1:8080/v1/models
+python -c "from meeting_to_action.configuration import llm_model; print(repr(llm_model()))"
+```
 
-Week 5 will evaluate the primary 4B model using item-level correctness, evidence integrity and owner attribution in addition to exact-span matching. See [research notebooks](../notebooks/README.md).
+A model can pass a connectivity/health check and still misclassify decisions or commitments. The Week 5 parser accepts a single fenced JSON response, then applies strict schema and evidence validation; evidence validity alone cannot prove that a claim is semantically correct.
+
+## Evaluation history
+
+The Week 4 comparison produced four valid structured responses for each model. Under the original **strict exact-evidence** policy, 0.8B decision/action F1 was **0.286/0.000**; 4B was **0.333/0.000**. The historical scores reflect span-boundary mismatches, not independently adjudicated semantic accuracy.
+
+Week 5 used Qwen3.5-4B on a **different four-meeting synthetic dataset** with seven reference items. Human-adjudicated semantic F1 was **0.750** initially, **0.833** after the first prompt revision, and **0.727** after a WK5-04-focused revision. The latest revision recovered WK5-04's approved budget and assigned review, but missed other expected blockers and questions. Prompt refinements are therefore **not yet accepted as reliably improved**.
+
+See the [root README](../README.md), [Week 5 evaluation](../docs/week5.md), and [research notebooks](../notebooks/README.md). Do not commit model weights.
