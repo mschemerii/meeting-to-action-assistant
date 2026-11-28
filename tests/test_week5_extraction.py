@@ -56,3 +56,30 @@ def test_evaluation_is_exact_not_semantic():
     assert metrics["evidence_validity"]["rate"] == 1.0
     assert metrics["owner_accuracy_on_text_matched_actions"]["rate"] == 1.0
     assert "Not measured" in metrics["semantic_correctness"]
+
+
+@pytest.mark.parametrize("finish_reason, tokens", [
+    ("length", 2048),
+    ("stop", 0),
+])
+def test_empty_model_content_reports_completion_diagnostics(monkeypatch, finish_reason, tokens):
+    def fake_request(url, data=None, timeout=30):
+        if url.endswith("/models"):
+            return {"data": [{"id": "model"}]}
+        return {"choices": [{"finish_reason": finish_reason,
+                             "message": {"content": ""}}],
+                "usage": {"completion_tokens": tokens}}
+    monkeypatch.setattr(extraction, "_json_request", fake_request)
+    with pytest.raises(ValueError, match=f"empty assistant content.*finish_reason={finish_reason}"):
+        extraction.extract_meeting("Alex: Approved.", "http://127.0.0.1:8080/v1")
+
+
+def test_truncated_json_reports_length_without_logging_transcript(monkeypatch):
+    def fake_request(url, data=None, timeout=30):
+        if url.endswith("/models"):
+            return {"data": [{"id": "model"}]}
+        return {"choices": [{"finish_reason": "length",
+                             "message": {"content": '{"decisions": ['}}]}
+    monkeypatch.setattr(extraction, "_json_request", fake_request)
+    with pytest.raises(ValueError, match="finish_reason=length"):
+        extraction.extract_meeting("Sensitive meeting text", "http://127.0.0.1:8080/v1")
