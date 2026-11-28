@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from meeting_to_action.evidence import validate_extraction
@@ -49,9 +48,10 @@ MAX_TRANSCRIPT_CHARS = 24000
 def _parse_model_json(raw: str) -> dict:
     """Allow a single JSON code fence; never extract JSON from arbitrary prose."""
     text = raw.strip()
-    fence = re.fullmatch(r"```(?:json)?[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n?```", text, flags=re.IGNORECASE)
-    if fence:
-        text = fence.group(1).strip()
+    lines = text.splitlines()
+    if (len(lines) >= 3 and lines[0].strip().lower() in {"```json", "```"}
+            and lines[-1].strip() == "```"):
+        text = "\n".join(lines[1:-1]).strip()
 
     # Some small models emit non-breaking spaces for JSON indentation.
     # Convert these only outside strings, preserving quoted evidence verbatim.
@@ -62,14 +62,14 @@ def _parse_model_json(raw: str) -> dict:
             normalized.append(char)
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == chr(92):
                 escaped = True
             elif char == '"':
                 in_string = False
         else:
             if char == '"':
                 in_string = True
-            normalized.append(" " if char == "\\u00a0" else char)
+            normalized.append(" " if char == chr(160) else char)
     return json.loads("".join(normalized))
 
 
