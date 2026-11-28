@@ -74,12 +74,29 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "") -> dict:
     }
     response = _json_request(base + "/chat/completions", payload, timeout=180)
     try:
-        raw = response["choices"][0]["message"]["content"]
-        if not isinstance(raw, str):
-            raise TypeError("Missing assistant content")
+        choice = response["choices"][0]
+        message = choice["message"]
+        raw = message.get("content")
+        finish_reason = choice.get("finish_reason", "unknown")
+        if not isinstance(raw, str) or not raw.strip():
+            # Some llama.cpp versions return no final content when the generation
+            # exhausts tokens, while reasoning tokens may still be present.
+            usage = response.get("usage", {})
+            used = usage.get("completion_tokens", "unknown") if isinstance(usage, dict) else "unknown"
+            raise ValueError(
+                "Local model returned empty assistant content "
+                f"(finish_reason={finish_reason}, completion_tokens={used}). "
+                "Check llama.cpp logs and whether the model produced reasoning "
+                "instead of a final JSON answer."
+            )
         parsed = json.loads(raw.strip())
-    except (KeyError, IndexError, TypeError, ValueError) as error:
-        raise ValueError(f"Local model returned invalid JSON: {error}") from error
+    except (KeyError, IndexError, TypeError) as error:
+        raise ValueError(f"Local model returned an unexpected completion structure: {error}") from error
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            f"Local model returned invalid JSON (finish_reason={finish_reason}, "
+            f"characters={len(raw)}): {error}"
+        ) from error
     verified, rejected = validate_extraction(parsed, transcript)
     return {"model": selected, "verified": verified, "rejected": rejected,
             "schema_valid": not rejected, "raw": raw}
