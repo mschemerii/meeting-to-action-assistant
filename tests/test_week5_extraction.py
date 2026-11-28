@@ -110,3 +110,32 @@ def test_parser_does_not_rewrite_nbsp_inside_quoted_evidence():
 def test_prose_wrapped_json_remains_invalid():
     with pytest.raises(json.JSONDecodeError):
         extraction._parse_model_json('Here is the result: {"decisions":[]}')
+
+
+def test_wk5_04_mixed_statements_preserve_valid_decision_and_action(monkeypatch):
+    """Transport/validation regression; real model recall requires local evaluation."""
+    from pathlib import Path
+
+    fixture = json.loads((Path(__file__).resolve().parents[1] /
+                          "data/week5_labeled_examples.json").read_text())
+    case = next(item for item in fixture if item["id"] == "wk5-04")
+    expected = {key: case[key] for key in
+                ("decisions", "action_items", "blockers", "unresolved_questions")}
+
+    def fake_request(url, data=None, timeout=30):
+        if url.endswith("/models"):
+            return {"data": [{"id": "model"}]}
+        assert "independently" in data["messages"][0]["content"]
+        return {"choices": [{"finish_reason": "stop",
+                             "message": {"content": json.dumps(expected)}}]}
+
+    monkeypatch.setattr(extraction, "_json_request", fake_request)
+    outcome = extraction.extract_meeting(case["transcript"],
+                                         "http://127.0.0.1:8080/v1")
+    assert outcome["schema_valid"]
+    assert not outcome["rejected"]
+    assert len(outcome["verified"]["decisions"]) == 1
+    assert len(outcome["verified"]["action_items"]) == 1
+    assert outcome["verified"]["action_items"][0]["owner"] == "Chris"
+    assert outcome["verified"]["action_items"][0]["due_date"] == "next week"
+    assert outcome["verified"]["unresolved_questions"] == []
