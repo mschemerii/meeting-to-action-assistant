@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from meeting_to_action.evidence import validate_extraction
@@ -43,6 +44,33 @@ Apply these rules to the WHOLE conversation, not to an isolated sentence:
 Use empty arrays when there are no qualifying items. No markdown or extra keys."""
 
 MAX_TRANSCRIPT_CHARS = 24000
+
+
+def _parse_model_json(raw: str) -> dict:
+    """Allow a single JSON code fence; never extract JSON from arbitrary prose."""
+    text = raw.strip()
+    fence = re.fullmatch(r"```(?:json)?[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n?```", text, flags=re.IGNORECASE)
+    if fence:
+        text = fence.group(1).strip()
+
+    # Some small models emit non-breaking spaces for JSON indentation.
+    # Convert these only outside strings, preserving quoted evidence verbatim.
+    normalized = []
+    in_string = escaped = False
+    for char in text:
+        if in_string:
+            normalized.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        else:
+            if char == '"':
+                in_string = True
+            normalized.append(" " if char == "\\u00a0" else char)
+    return json.loads("".join(normalized))
 
 
 def extract_meeting(transcript: str, base_url: str, model_id: str = "") -> dict:
@@ -89,7 +117,7 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "") -> dict:
                 "Check llama.cpp logs and whether the model produced reasoning "
                 "instead of a final JSON answer."
             )
-        parsed = json.loads(raw.strip())
+        parsed = _parse_model_json(raw)
     except (KeyError, IndexError, TypeError) as error:
         raise ValueError(f"Local model returned an unexpected completion structure: {error}") from error
     except json.JSONDecodeError as error:
