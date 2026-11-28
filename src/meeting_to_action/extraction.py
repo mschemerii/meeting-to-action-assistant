@@ -14,12 +14,33 @@ action_items elements: {"description": string, "owner": string or null,
 "due_date": string or null, "evidence": exact source quotation}.
 blockers elements: {"description": string, "evidence": exact source quotation}.
 unresolved_questions elements: {"question": string, "evidence": exact source quotation}.
-Only confirmed decisions, explicitly accepted/assigned work, real impediments, and unanswered
-questions qualify. Exclude proposals, tentative requests, concerns without impediments, and
-already answered questions. Never invent a person, date, decision, or commitment.
-Use null for missing owners/dates, and preserve the spoken deadline rather than calculating
-a calendar date. Each evidence quote must appear verbatim in the transcript, preferably
-including the speaker label when present. Return no markdown and no extra keys."""
+
+Apply these rules to the WHOLE conversation, not to an isolated sentence:
+1. Decisions require an explicit approval, adoption, or final choice. A suggestion,
+   question, proposal, or report of work already completed is not a new decision.
+2. Action items require an explicit acceptance, commitment ("I will ..."), or
+   unambiguous assignment accepted by the assignee. An unanswered request like
+   "Could Maya ...?" or an unacknowledged "Please look into it, team" is NOT an
+   assigned action. Generic groups such as "team" are NOT named owners. If a
+   genuine commitment has no identified owner, set owner to null.
+3. Record an action only when work remains to be done. "Already completed and
+   shared" describes completed work; do not invent an upcoming action or decision.
+4. Blockers are actual impediments to starting/finishing work. A general risk,
+   concern, or hypothetical obstacle alone is not a blocker.
+5. Unresolved questions must remain unanswered or uncommitted at meeting end.
+   A request awaiting a response (e.g. "I'll need to check my schedule") leaves
+   the question open. A question answered later in the transcript is resolved.
+   Do not invent a question about an exact calendar day merely because a
+   committed action has a relative deadline like "next week".
+6. Owners and dates must be grounded in the transcript. Preserve an explicitly
+   stated relative deadline ("Friday", "next week") verbatim; never calculate an
+   exact date or invent a person, approval, or agreement.
+7. Evidence for EVERY item must be a short literal quote from the transcript,
+   ideally including the speaker prefix. If no quote supports the claim, omit
+   the item. An evidence quote existing in the transcript is not enough unless
+   it actually supports the claimed category.
+
+Use empty arrays when there are no qualifying items. No markdown or extra keys."""
 
 MAX_TRANSCRIPT_CHARS = 24000
 
