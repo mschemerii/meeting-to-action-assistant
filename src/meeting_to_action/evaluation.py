@@ -76,13 +76,90 @@ def evaluate(reference: list[dict], predictions: list[dict]) -> dict:
     }
 
 
+def evaluate_semantic(reference: list[dict], predictions: list[dict],
+                      adjudication: dict) -> dict:
+    """Score independently reviewed equivalence pairs, never infer semantic matches.
+
+    Each pair is [predicted_index, reference_index] within the same meeting and
+    category. Unmatched predictions are false positives and unmatched reference
+    items are false negatives. Reject stale/partial or duplicate annotations.
+    """
+    refs = {case["id"]: case for case in reference}
+    preds = {case["id"]: case for case in predictions}
+    if len(refs) != len(reference) or len(preds) != len(predictions):
+        raise ValueError("Duplicate meeting IDs")
+    if set(refs) != set(preds):
+        raise ValueError("Predictions and annotations must contain identical meeting IDs")
+    judgments = adjudication.get("cases")
+    if not isinstance(judgments, list) or len(judgments) != len(refs):
+        raise ValueError("Semantic adjudication must cover every meeting exactly once")
+    if {case.get("id") for case in judgments} != set(refs):
+        raise ValueError("Semantic adjudication meeting IDs do not match dataset")
+    if len({case["id"] for case in judgments}) != len(judgments):
+        raise ValueError("Duplicate semantic adjudication meeting ID")
+
+    counts = {kind: [0, 0, 0] for kind in KINDS}
+    owners_total = owners_correct = due_total = due_correct = 0
+    for case in judgments:
+        case_id = case["id"]
+        pairs_by_kind = case.get("matches")
+        if not isinstance(pairs_by_kind, dict) or set(pairs_by_kind) != set(KINDS):
+            raise ValueError(f"Incomplete adjudication for {case_id}")
+        for kind in KINDS:
+            ref_items = refs[case_id].get(kind, [])
+            pred_items = preds[case_id].get(kind, [])
+            pairs = pairs_by_kind[kind]
+            if not isinstance(pairs, list):
+                raise ValueError("Semantic matches must be lists of index pairs")
+            seen_predictions, seen_references = set(), set()
+            for pair in pairs:
+                if (not isinstance(pair, list) or len(pair) != 2 or
+                    any(type(index) is not int for index in pair)):
+                    raise ValueError(f"Malformed semantic match for {case_id}/{kind}")
+                prediction_index, reference_index = pair
+                if (prediction_index < 0 or prediction_index >= len(pred_items) or
+                    reference_index < 0 or reference_index >= len(ref_items) or
+                    prediction_index in seen_predictions or
+                    reference_index in seen_references):
+                    raise ValueError(f"Stale or repeated semantic match for {case_id}/{kind}")
+                seen_predictions.add(prediction_index)
+                seen_references.add(reference_index)
+                if kind == "action_items":
+                    predicted = pred_items[prediction_index]
+                    labeled = ref_items[reference_index]
+                    owners_total += 1
+                    owners_correct += int(predicted.get("owner") == labeled.get("owner"))
+                    due_total += 1
+                    due_correct += int(predicted.get("due_date") == labeled.get("due_date"))
+            counts[kind][0] += len(pairs)
+            counts[kind][1] += len(pred_items) - len(pairs)
+            counts[kind][2] += len(ref_items) - len(pairs)
+
+    totals = [sum(counts[kind][i] for kind in KINDS) for i in range(3)]
+    return {
+        "method": "human_adjudicated_equivalent_items",
+        "by_category": {kind: _scores(*values) for kind, values in counts.items()},
+        "overall": _scores(*totals),
+        "owner_accuracy_on_semantic_matches": {
+            "correct": owners_correct, "total": owners_total,
+            "rate": round(owners_correct / owners_total, 4) if owners_total else None},
+        "due_date_accuracy_on_semantic_matches": {
+            "correct": due_correct, "total": due_total,
+            "rate": round(due_correct / due_total, 4) if due_total else None},
+    }
+
+
 def main() -> int:
-    if len(sys.argv) != 3:
-        print("Usage: python -m meeting_to_action.evaluation annotations.json predictions.json")
+    if len(sys.argv) not in (3, 4):
+        print("Usage: python -m meeting_to_action.evaluation annotations.json predictions.json [adjudication.json]")
         return 2
     reference = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     predictions = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    print(json.dumps(evaluate(reference, predictions), indent=2))
+    report = evaluate(reference, predictions)
+    if len(sys.argv) == 4:
+        adjudication = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+        report["human_semantic_matching"] = evaluate_semantic(reference, predictions, adjudication)
+    print(json.dumps(report, indent=2))
     return 0
 
 
