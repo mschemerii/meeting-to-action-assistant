@@ -15,16 +15,16 @@ action_items elements: {"description": string, "owner": string or null,
 blockers elements: {"description": string, "evidence": exact source quotation}.
 unresolved_questions elements: {"question": string, "evidence": exact source quotation}.
 
-Apply these rules to the WHOLE conversation, not to an isolated sentence:
+Evaluate each candidate statement independently, then use later dialogue to determine\nwhether that particular statement was confirmed, completed, or left open. One\ncompleted item does not cancel a separate approval or future commitment in the\nsame meeting. Do not return all-empty arrays when a clearly supported approval\nor accepted future action is present.\n\nApply these rules to the WHOLE conversation, not to an isolated sentence:
 1. Decisions require an explicit approval, adoption, or final choice. A suggestion,
-   question, proposal, or report of work already completed is not a new decision.
+   question, proposal, or report of work already completed is not a new decision.\n   An explicit report that finance approved a budget DOES confirm that approval\n   as a decision, even if the approval happened earlier that day.
 2. Action items require an explicit acceptance, commitment ("I will ..."), or
    unambiguous assignment accepted by the assignee. An unanswered request like
    "Could Maya ...?" or an unacknowledged "Please look into it, team" is NOT an
    assigned action. Generic groups such as "team" are NOT named owners. If a
    genuine commitment has no identified owner, set owner to null.
 3. Record an action only when work remains to be done. "Already completed and
-   shared" describes completed work; do not invent an upcoming action or decision.
+   shared" describes completed work; do not invent an upcoming action or decision.\n   In contrast, "I will run the review next week" IS a future commitment;\n   retain it with that relative deadline, despite no exact day being specified.
 4. Blockers are actual impediments to starting/finishing work. A general risk,
    concern, or hypothetical obstacle alone is not a blocker.
 5. Unresolved questions must remain unanswered or uncommitted at meeting end.
@@ -40,7 +40,7 @@ Apply these rules to the WHOLE conversation, not to an isolated sentence:
    the item. An evidence quote existing in the transcript is not enough unless
    it actually supports the claimed category.
 
-Use empty arrays when there are no qualifying items. No markdown or extra keys."""
+Before returning, check independently for (a) explicit approvals and\n(b) first-person future commitments. Keep each supported item even when a\nnearby sentence refers to already-completed work. Use empty arrays only for\ncategories with no qualifying items. No markdown or extra keys."""
 
 MAX_TRANSCRIPT_CHARS = 24000
 
