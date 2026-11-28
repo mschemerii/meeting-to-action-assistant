@@ -37,9 +37,9 @@ bash scripts/start_app.sh
 
 Test with TXT, DOCX, text-PDF, empty files, malformed documents, duplicate imports, and app restart. Check that migration preserves prior records, that existing model readiness works, and that selecting an action highlights its quoted source text.
 
-## Actual local evaluation (not yet run for Week 5)
+## Actual local evaluation and refinement (November 27, 2026)
 
-The `data/week5_labeled_examples.json` fixture contains four manually labeled **synthetic** meetings illustrating accepted work, suggested decisions, unaccepted requests, missing assignments, ambiguous deadlines, blockers, and unanswered/answered questions. No predicted model outcomes are included.
+The `data/week5_labeled_examples.json` fixture contains four manually labeled **synthetic** meetings illustrating accepted work, suggested decisions, unaccepted requests, missing assignments, ambiguous deadlines, blockers, and unanswered/answered questions. The original real model predictions are preserved separately in `data/week5_baseline_predictions.json`, alongside human-reviewed index mappings in `data/week5_baseline_adjudication.json`.
 
 With the managed Qwen3.5-4B server already running in the app and its model selected:
 
@@ -47,10 +47,49 @@ With the managed Qwen3.5-4B server already running in the app and its model sele
 python scripts/run_week5_evaluation.py
 ```
 
-The runner saves **actual** predictions and metrics into ignored `results/week5/` files. Evaluate each prediction against reference annotations before making semantic-accuracy claims. The report includes exact normalized item-text precision/recall/F1, source-quotation validity, model-response schema compliance, and owner accuracy on exact-text-matched actions. These automatic exact-text metrics are **not** semantic item-level precision/recall/F1; report manual adjudication separately. Prior Week 4 strict F1 metrics are retained unchanged.
+The runner saves **actual** predictions and metrics into a new unique directory under ignored `results/week5/` on every run, so historical runs are never overwritten. Evaluate each prediction against reference annotations before making semantic-accuracy claims. The report includes exact normalized item-text precision/recall/F1, source-quotation validity, model-response schema compliance, and owner accuracy on exact-text-matched actions. These automatic exact-text metrics are **not** semantic item-level precision/recall/F1; report manual adjudication separately. Prior Week 4 strict F1 metrics are retained unchanged. For independent manual semantic precision/recall/F1, the evaluator requires an explicit adjudication file; no model judges itself.
 
 ## Limitations / acceptance gate
 
 This branch can be unit-tested in CI, but CI has no private GGUF weights, Apple Metal, or local managed llama-server. Therefore live inference, macOS launch, semantic item scoring, and restart acceptance must be confirmed on the user's Mac before merging. Do not describe Week 5 as fully accepted until those checks pass.
 
 No PR auto-merge. Keep `main` and local database untouched until explicit approval.
+
+## Pre-refinement benchmark and semantic adjudication
+
+The actual Qwen3.5-4B run reported by the student on November 27, 2026 produced
+9 evidence-backed predictions across the four synthetic transcripts, with 4/4
+schema-valid responses. The original automated text-matching results remain
+**precision 0.0, recall 0.0, F1 0.0**, because no predicted item description
+matched its reference description exactly after case/whitespace normalization.
+All 9/9 evidence substrings were valid. Those values do **not** measure whether
+the items' meanings match.
+
+A subsequent manual comparison, recorded as explicit index pairs rather than
+inferred automatically, yielded 6 semantic true positives, 3 false positives,
+1 false negative: **precision 0.6667, recall 0.8571, F1 0.7500**. Category
+F1: decisions 0.80; action items 0.80; blockers 1.00; unresolved questions 0.50.
+Owner and relative deadline attribution were both 2/2 among matched actions.
+This is a small, manually reviewed synthetic dataset, not a generalizable
+real-world performance estimate.
+
+To reproduce both scores from the preserved baseline without running an LLM:
+
+```bash
+python -m meeting_to_action.evaluation \
+  data/week5_labeled_examples.json \
+  data/week5_baseline_predictions.json \
+  data/week5_baseline_adjudication.json
+```
+
+The two scoring methods remain separate: `overall_item_text_matching` and
+`human_semantic_matching`. A new set of model predictions must get its **own**
+manual adjudication before semantic metrics may be reported. The prior baseline
+predictions and judgments must not be reused to score new model output.
+
+The refined prompt directly addresses: no action without accepted assignment,
+no "team" as a named owner, no new decision inferred from work already done,
+unanswered acceptance requests remaining open, and no invented question about
+a specific date when a relative deadline was agreed. No post-refinement
+precision/recall/F1 has been measured yet; a new local Mac inference run is
+required.
