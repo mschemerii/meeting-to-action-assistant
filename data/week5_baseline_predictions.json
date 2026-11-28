@@ -1,0 +1,102 @@
+[
+  {
+    "id": "wk5-01",
+    "schema_valid": true,
+    "decisions": [
+      {
+        "statement": "The revised onboarding checklist has been approved.",
+        "evidence": "Alex: We have approved the revised onboarding checklist.",
+        "start_char": 0,
+        "end_char": 56
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Send the completed checklist to Alex.",
+        "owner": "Sam",
+        "due_date": "Friday",
+        "evidence": "Sam: I will send the completed checklist to Alex by Friday.",
+        "start_char": 57,
+        "end_char": 116
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "wk5-02",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "wk5-03",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [
+      {
+        "description": "Look into getting API credentials from the vendor",
+        "owner": "team",
+        "due_date": null,
+        "evidence": "Please look into it, team.",
+        "start_char": 166,
+        "end_char": 192
+      }
+    ],
+    "blockers": [
+      {
+        "description": "Validation cannot start until vendor provides API credentials",
+        "evidence": "We cannot start validation until the vendor provides the API credentials.",
+        "start_char": 6,
+        "end_char": 79
+      }
+    ],
+    "unresolved_questions": [
+      {
+        "question": "Who owns getting those credentials?",
+        "evidence": "Who owns getting those credentials?",
+        "start_char": 86,
+        "end_char": 121
+      }
+    ]
+  },
+  {
+    "id": "wk5-04",
+    "schema_valid": true,
+    "decisions": [
+      {
+        "statement": "Budget of $5,000 confirmed",
+        "evidence": "Lee: Yes, finance approved $5,000 this morning.",
+        "start_char": 32,
+        "end_char": 79
+      },
+      {
+        "statement": "Draft is ready",
+        "evidence": "Lee: It has already been completed and shared.",
+        "start_char": 115,
+        "end_char": 161
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Run review",
+        "owner": "Chris",
+        "due_date": "next week",
+        "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+        "start_char": 162,
+        "end_char": 236
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "When will the review be completed?",
+        "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+        "start_char": 162,
+        "end_char": 236
+      }
+    ]
+  }
+]
