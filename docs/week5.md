@@ -93,3 +93,20 @@ unanswered acceptance requests remaining open, and no invented question about
 a specific date when a relative deadline was agreed. No post-refinement
 precision/recall/F1 has been measured yet; a new local Mac inference run is
 required.
+
+## WK5-04 follow-up (prompt revision pending local inference)
+
+A second local evaluation produced 5 semantic true positives, 0 false
+positives, and 2 false negatives (semantic F1 0.8333). Both omissions
+were in WK5-04: the explicit $5,000 finance approval and Chris's
+first-person promise to run the review next week. The model correctly
+excluded the completed draft and an invented open question about an
+exact review date.
+
+The next prompt revision instructs the model to classify each statement
+independently, preserving a confirmed approval and a future commitment
+even when completed work appears nearby. An offline, mocked regression
+test verifies that the unchanged validation path accepts both WK5-04
+ground-truth items. **That test does not demonstrate real-model accuracy.**
+Re-run all four meetings on the local Qwen3.5-4B model and adjudicate the
+new predictions before declaring the regression fixed or merging PR #3.
