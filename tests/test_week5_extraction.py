@@ -83,3 +83,30 @@ def test_truncated_json_reports_length_without_logging_transcript(monkeypatch):
     monkeypatch.setattr(extraction, "_json_request", fake_request)
     with pytest.raises(ValueError, match="finish_reason=length"):
         extraction.extract_meeting("Sensitive meeting text", "http://127.0.0.1:8080/v1")
+
+
+def test_fenced_json_with_nbsp_indentation_is_accepted(monkeypatch):
+    transcript = "Alex: We have approved the revised onboarding checklist."
+    expected = {
+        "decisions": [{"statement": "Approved checklist", "evidence": transcript}],
+        "action_items": [], "blockers": [], "unresolved_questions": []
+    }
+    raw = "```json\n" + json.dumps(expected, indent=2).replace("  ", chr(160) * 2) + "\n```"
+    def fake_request(url, data=None, timeout=30):
+        if url.endswith("/models"):
+            return {"data": [{"id": "model"}]}
+        return {"choices": [{"finish_reason": "stop", "message": {"content": raw}}]}
+    monkeypatch.setattr(extraction, "_json_request", fake_request)
+    outcome = extraction.extract_meeting(transcript, "http://127.0.0.1:8080/v1")
+    assert outcome["schema_valid"]
+    assert outcome["verified"]["decisions"][0]["statement"] == "Approved checklist"
+
+
+def test_parser_does_not_rewrite_nbsp_inside_quoted_evidence():
+    raw = json.dumps({"evidence": "A" + chr(160) + "B"})
+    assert extraction._parse_model_json(raw)["evidence"] == "A" + chr(160) + "B"
+
+
+def test_prose_wrapped_json_remains_invalid():
+    with pytest.raises(json.JSONDecodeError):
+        extraction._parse_model_json('Here is the result: {"decisions":[]}')
