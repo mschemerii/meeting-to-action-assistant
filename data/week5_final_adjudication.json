@@ -1,0 +1,79 @@
+{
+  "review_status": "assistant-reviewed; student confirmed",
+  "run_id": "run_20261202T072247Z_s0hnfaal",
+  "method": "Explicit semantic equivalence pairs; predicted index, reference index",
+  "cases": [
+    {
+      "id": "wk5-01",
+      "matches": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      }
+    },
+    {
+      "id": "wk5-02",
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "wk5-03",
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "wk5-04",
+      "matches": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      }
+    }
+  ],
+  "student_confirmation_date": "2026-12-02"
+}

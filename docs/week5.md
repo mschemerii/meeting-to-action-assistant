@@ -90,11 +90,9 @@ predictions and judgments must not be reused to score new model output.
 The refined prompt directly addresses: no action without accepted assignment,
 no "team" as a named owner, no new decision inferred from work already done,
 unanswered acceptance requests remaining open, and no invented question about
-a specific date when a relative deadline was agreed. No post-refinement
-precision/recall/F1 has been measured yet; a new local Mac inference run is
-required.
+a specific date when a relative deadline was agreed. Subsequent measured results appear in the final benchmark below.
 
-## WK5-04 follow-up (prompt revision pending local inference)
+## WK5-04 follow-up (historical prompt revision)
 
 A second local evaluation produced 5 semantic true positives, 0 false
 positives, and 2 false negatives (semantic F1 0.8333). Both omissions
@@ -108,5 +106,18 @@ independently, preserving a confirmed approval and a future commitment
 even when completed work appears nearby. An offline, mocked regression
 test verifies that the unchanged validation path accepts both WK5-04
 ground-truth items. **That test does not demonstrate real-model accuracy.**
-Re-run all four meetings on the local Qwen3.5-4B model and adjudicate the
-new predictions before declaring the regression fixed or merging PR #3.
+The subsequent local runs and final acceptance are documented below.
+
+## Final benchmark — December 2, 2026
+
+Local run `run_20261202T072247Z_s0hnfaal`, Qwen3.5-4B-Q4_K_M.gguf, extraction revision 27c537c (also included in Week 6 revision 9c8838a). Student reported 68/68 tests passed on the Week 6 branch and a successful live run. On the four reused synthetic transcripts, assistant review found 7 TP, 0 FP, 0 FN after deterministic corrections: precision, recall, F1, all category F1 values, owner accuracy (2/2), deadline accuracy (2/2), evidence validity (7/7) and schema compliance (4/4) were 1.000. Strict normalized-text F1 remains 0.000. The student confirmed the semantic index mappings on December 2, 2026. No independent held-out test was performed.
+
+The raw model returned nine items. The pipeline removed an unaccepted group request, recovered a literal relative deadline, and removed an unsupported scheduling question. The final result measures the combined model and deterministic checks, not the model alone. The original model output and corrections are preserved separately. The archived JSON reproduces the uploaded files' content (not a byte-for-byte archival guarantee).
+
+Reproduce scoring offline:
+
+```bash
+python -m meeting_to_action.evaluation data/week5_labeled_examples.json data/week5_final_predictions.json data/week5_final_adjudication.json
+```
+
+See `data/week5_final_correction_audit.json` for the three transformations. The earlier benchmark and its labels are unchanged. This is a development benchmark, not evidence of generalization. On December 2, 2026, the student confirmed all desktop acceptance checks passed, including TXT/DOCX/PDF imports, duplicate and malformed inputs, local inference, evidence navigation, database migration, persistence after restart, and Week 5 branch tests, and explicitly authorized merging PR #5. These checks are student-reported, not independently rerun by the repository editor.
