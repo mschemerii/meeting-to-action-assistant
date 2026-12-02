@@ -10,9 +10,9 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 ## Current status
 
 - **Week 4 foundation:** Implemented and merged into `main`. Python 3.12, PySide6, SQLite, the managed local llama.cpp runtime, configuration and health checks, and initial local model comparison.
-- **Week 5 implementation:** Implemented on **`feature/week5-extraction`**, under review in [draft PR #3](https://github.com/mschemerii/meeting-to-action-assistant/pull/3). Supports TXT/DOCX/selectable-text PDF imports, validated local extraction, evidence mapping, SQLite persistence, meeting results, action-item navigation, and evaluation.
-- **Week 5 acceptance:** **Pending.** The fourth synthetic meeting was recovered in the latest local run, but two other meetings regressed. Passing schema and evidence checks does not establish correct classification. The branch has **not** been merged.
-- **Weeks 6–8:** Future milestones, not part of the current Week 5 implementation.
+- **Week 5 implementation:** Initial implementation merged in PR #3 on November 28. Subsequent extraction corrections and final benchmark are on `feature/week5-extraction` pending a follow-up merge.
+- **Week 5 acceptance:** Final synthetic benchmark passed (assistant-reviewed semantic F1 1.000; student confirmation pending); 68 tests passed on the Week 6 branch containing the same extraction corrections. Desktop import, navigation and restart checks still require confirmation.
+- **Week 6:** Historical search/RAG implemented separately in draft PR #4; live acceptance pending. Weeks 7–8 remain future milestones.
 
 ## Set up and run on macOS
 
@@ -71,13 +71,16 @@ The 4B model identified the intended decision/action content in that comparison,
 
 ### Week 5 local Qwen3.5-4B experiments
 
-These are separate **manually reviewed semantic item-level** results on four synthetic meeting transcripts with seven reference items. The figures must not be confused with the automatic normalized-text comparison.
+These are separate **reviewed semantic item-level** results (the final three runs were assistant-reviewed; student confirmation is pending) on four synthetic meeting transcripts with seven reference items. The figures must not be confused with the automatic normalized-text comparison.
 
 | Local run | Semantic TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
 | Initial Week 5 prompt | 6 | 3 | 1 | 0.667 | 0.857 | **0.750** |
 | First classification refinement | 5 | 0 | 2 | 1.000 | 0.714 | **0.833** |
 | WK5-04-focused refinement | 4 | 0 | 3 | 1.000 | 0.571 | **0.727** |
+| Balanced prompt | 7 | 2 | 0 | 0.778 | 1.000 | **0.875** |
+| Initial semantic checks | 7 | 1 | 0 | 0.875 | 1.000 | **0.933** |
+| Final semantic checks | 7 | 0 | 0 | 1.000 | 1.000 | **1.000** |
 
 The first refinement improved precision but missed the WK5-04 approval and action. The following refinement recovered both WK5-04 items, yet missed the open question in WK5-02 and both the blocker and open question in WK5-03. The results show **non-monotonic prompt performance**; the last iteration is not necessarily the best model configuration.
 
@@ -119,10 +122,24 @@ python -m meeting_to_action.evaluation \
 
 ## Git workflow and remaining scope
 
-Week 4 is on `main`. Week 5 changes belong to `feature/week5-extraction` and [PR #3](https://github.com/mschemerii/meeting-to-action-assistant/pull/3). **Do not merge the PR without explicit approval and completion of the Week 5 acceptance review.** See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
+PR #3 merged the initial Week 5 implementation. Final corrections on `feature/week5-extraction` require a follow-up PR and desktop acceptance before merging. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
 
-Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. These features should not be described as implemented.
+Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 6 is implemented on its separate feature branch but not yet accepted; Weeks 7–8 remain planned.
 
 ## Privacy and limitations
 
 Keep private transcripts, customer data, SQLite databases, GGUF files, runtime binaries, credentials, and sensitive generated results out of Git. The repository is private and no open-source license is granted. The application uses Python 3.12, PySide6, SQLite, and local llama.cpp; no cloud inference or external integrations are required. Four synthetic meetings do not demonstrate real-world generalization.
+
+## Final benchmark — December 2, 2026
+
+Local run `run_20261202T072247Z_s0hnfaal`, Qwen3.5-4B-Q4_K_M.gguf, extraction revision 27c537c (also included in Week 6 revision 9c8838a). Student reported 68/68 tests passed on the Week 6 branch and a successful live run. On the four reused synthetic transcripts, assistant review found 7 TP, 0 FP, 0 FN after deterministic corrections: precision, recall, F1, all category F1 values, owner accuracy (2/2), deadline accuracy (2/2), evidence validity (7/7) and schema compliance (4/4) were 1.000. Strict normalized-text F1 remains 0.000. Student confirmation of semantic index mappings remains pending. No independent held-out test was performed.
+
+The raw model returned nine items. The pipeline removed an unaccepted group request, recovered a literal relative deadline, and removed an unsupported scheduling question. The final result measures the combined model and deterministic checks, not the model alone. The original model output and corrections are preserved separately. The archived JSON reproduces the uploaded files' content (not a byte-for-byte archival guarantee).
+
+Reproduce scoring offline:
+
+```bash
+python -m meeting_to_action.evaluation data/week5_labeled_examples.json data/week5_final_predictions.json data/week5_final_adjudication.json
+````
+
+See `data/week5_final_correction_audit.json` for the three transformations. The earlier benchmark and its labels are unchanged. This is a development benchmark, not evidence of generalization. Desktop acceptance (TXT/DOCX/PDF imports, duplicate and malformed inputs, evidence navigation, database migration and persistence after restart) remains unconfirmed; do not merge the follow-up before these checks and student approval of adjudication.

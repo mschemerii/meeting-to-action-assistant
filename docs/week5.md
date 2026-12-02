@@ -110,3 +110,17 @@ test verifies that the unchanged validation path accepts both WK5-04
 ground-truth items. **That test does not demonstrate real-model accuracy.**
 Re-run all four meetings on the local Qwen3.5-4B model and adjudicate the
 new predictions before declaring the regression fixed or merging PR #3.
+
+## Final benchmark — December 2, 2026
+
+Local run `run_20261202T072247Z_s0hnfaal`, Qwen3.5-4B-Q4_K_M.gguf, extraction revision 27c537c (also included in Week 6 revision 9c8838a). Student reported 68/68 tests passed on the Week 6 branch and a successful live run. On the four reused synthetic transcripts, assistant review found 7 TP, 0 FP, 0 FN after deterministic corrections: precision, recall, F1, all category F1 values, owner accuracy (2/2), deadline accuracy (2/2), evidence validity (7/7) and schema compliance (4/4) were 1.000. Strict normalized-text F1 remains 0.000. Student confirmation of semantic index mappings remains pending. No independent held-out test was performed.
+
+The raw model returned nine items. The pipeline removed an unaccepted group request, recovered a literal relative deadline, and removed an unsupported scheduling question. The final result measures the combined model and deterministic checks, not the model alone. The original model output and corrections are preserved separately. The archived JSON reproduces the uploaded files' content (not a byte-for-byte archival guarantee).
+
+Reproduce scoring offline:
+
+```bash
+python -m meeting_to_action.evaluation data/week5_labeled_examples.json data/week5_final_predictions.json data/week5_final_adjudication.json
+````
+
+See `data/week5_final_correction_audit.json` for the three transformations. The earlier benchmark and its labels are unchanged. This is a development benchmark, not evidence of generalization. Desktop acceptance (TXT/DOCX/PDF imports, duplicate and malformed inputs, evidence navigation, database migration and persistence after restart) remains unconfirmed; do not merge the follow-up before these checks and student approval of adjudication.
