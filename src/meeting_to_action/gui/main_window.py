@@ -22,12 +22,13 @@ from meeting_to_action.storage import (
 )
 from meeting_to_action.ingestion import read_transcript
 from meeting_to_action.extraction import extract_meeting
+from meeting_to_action.history import answer_history
 
 SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
 DESCRIPTIONS = (
     "Import TXT, DOCX or text-based PDF files, process locally, and inspect evidence.",
     "Review extracted actions and jump to their transcript evidence; tracking comes in Week 7.",
-    "Evidence-supported historical retrieval will be implemented in Week 6.",
+    "Search stored transcripts and generate locally grounded answers.",
     "Check local database integrity and verify the LLM answers a real prompt.",
 )
 
@@ -83,7 +84,7 @@ class MainWindow(QMainWindow):
         self.navigation.currentRowChanged.connect(self._on_navigation)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Week 5 — transcript extraction")
+        self.statusBar().showMessage("Week 6 — historical search")
 
     @staticmethod
     def _page(title: str, description: str):
@@ -141,9 +142,43 @@ class MainWindow(QMainWindow):
 
     def _build_search_page(self):
         page, layout = self._page(SECTIONS[2], DESCRIPTIONS[2])
-        layout.addWidget(QLabel("Historical search will use locally stored transcript passages."))
-        layout.addStretch()
+        self.history_query = QLineEdit()
+        self.history_query.setPlaceholderText("Ask about previous meetings")
+        layout.addWidget(self.history_query)
+        self.history_embedding = QLineEdit()
+        self.history_embedding.setPlaceholderText("Optional local embedding API (e.g. http://127.0.0.1:8081/v1)")
+        layout.addWidget(self.history_embedding)
+        self.history_button = QPushButton("Search and Answer")
+        self.history_button.clicked.connect(self._search_history)
+        self.history_query.returnPressed.connect(self._search_history)
+        layout.addWidget(self.history_button)
+        self.history_status = QLabel("Uses lexical retrieval unless an embedding endpoint is supplied.")
+        self.history_status.setWordWrap(True)
+        layout.addWidget(self.history_status)
+        self.history_results = QPlainTextEdit()
+        self.history_results.setReadOnly(True)
+        layout.addWidget(self.history_results, 1)
         self.pages.addWidget(page)
+
+    def _search_history(self):
+        query = self.history_query.text().strip()
+        if not query:
+            self.history_status.setText("Enter a question first.")
+            return
+        path = self.database_input.text()
+        endpoint = self.llm_url_input.text()
+        model = self.llm_model_input.text()
+        embedding = self.history_embedding.text().strip()
+        self.history_results.clear()
+        def operation():
+            return answer_history(path, query, endpoint, model, embedding_url=embedding)
+        def show(result):
+            self.history_status.setText(f"Retrieval: {result['mode']}; {len(result['sources'])} passages.")
+            lines = [result["answer"], "", "Retrieved source passages:"]
+            for source in result["sources"]:
+                lines.extend([f"[{source['citation']}] {source['title']} | meeting {source['meeting_id']} | characters {source['start_char']}–{source['end_char']}", source["content"], ""])
+            self.history_results.setPlainText("\n".join(lines))
+        self._run_operation(operation, self.history_button, self.history_status, show)
 
     def _build_configuration_page(self):
         page, layout = self._page(SECTIONS[3], DESCRIPTIONS[3])
