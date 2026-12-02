@@ -20,16 +20,19 @@ OUTPUT = ROOT / "results" / "week5"
 def main():
     reference = json.loads(DATASET.read_text(encoding="utf-8"))
     predictions = []
+    audit = []
     for case in reference:
         response = extract_meeting(case["transcript"], llm_url(), llm_model())
         predictions.append({"id": case["id"], "schema_valid": response["schema_valid"],
                             **response["verified"]})
-        print(f"{case['id']}: {response['model']}, rejected={len(response['rejected'])}")
+        audit.append({"id": case["id"], "raw": response["raw"], "corrections": response["corrections"], "rejected": response["rejected"]})
+        print(f"{case['id']}: {response['model']}, rejected={len(response['rejected'])}, corrected={len(response['corrections'])}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     # Always create a unique directory; never overwrite a prior research run.
     run_dir = Path(tempfile.mkdtemp(prefix=f"run_{timestamp}_", dir=OUTPUT))
     (run_dir / "predictions.json").write_text(json.dumps(predictions, indent=2), encoding="utf-8")
+    (run_dir / "correction_audit.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
     metrics = evaluate(reference, predictions)
     (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     (run_dir / "run_info.json").write_text(json.dumps({

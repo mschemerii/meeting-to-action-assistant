@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from meeting_to_action.evidence import validate_extraction
+from meeting_to_action.semantic_checks import refine_verified
 from meeting_to_action.llm_health import _json_request, normalized_local_base_url
 
 SYSTEM_PROMPT = """Extract confirmed meeting outcomes from the entire transcript.
@@ -106,5 +107,6 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "") -> dict:
             f"characters={len(raw)}): {error}"
         ) from error
     verified, rejected = validate_extraction(parsed, transcript)
+    verified, corrections = refine_verified(verified, transcript)
     return {"model": selected, "verified": verified, "rejected": rejected,
-            "schema_valid": not rejected, "raw": raw}
+            "schema_valid": not rejected, "raw": raw, "corrections": corrections}
