@@ -50,7 +50,7 @@ A model health response or a passing mocked test is **not** evidence of real ext
 | Persistence | Store source text, metadata, extraction records, processing state, and errors in SQLite; avoid duplicate imports |
 | Configuration | Initialize/check database, choose runtime/model, test local LLM connectivity |
 | Evaluation | Reproducible labeled synthetic dataset, strict normalized-text scores, separate human-adjudicated semantic scores |
-| Search History | Local lexical and optional embedding retrieval, extractive answers and citation validation; acceptance pending |
+| Search History | Local lexical and cached embedding retrieval, extractive answers, citation validation and source navigation; acceptance pending |
 
 Imported files beyond the 24,000-character extraction limit are rejected at processing time, rather than silently truncated. Scanned PDFs/OCR are unsupported. An evidence quote can be valid even if the model's interpretation is wrong.
 
@@ -143,3 +143,7 @@ python -m meeting_to_action.evaluation data/week5_labeled_examples.json data/wee
 ```
 
 See `data/week5_final_correction_audit.json` for the three transformations. The earlier benchmark and its labels are unchanged. This is a development benchmark, not evidence of generalization. On December 2, 2026, the student confirmed all desktop acceptance checks passed, including TXT/DOCX/PDF imports, duplicate and malformed inputs, local inference, evidence navigation, database migration, persistence after restart, and Week 5 branch tests, and explicitly authorized merging PR #5. These checks are student-reported, not independently rerun by the repository editor.
+
+## Week 6 evaluation
+
+See [Week 6 implementation and evaluation](docs/week6.md). The separate synthetic benchmark is `data/week6_rag_examples.json`. Run `python scripts/run_week6_evaluation.py --retrieval-only` for offline lexical retrieval, or omit that option with the local chat model running. Dense comparison requires a separate local embedding server. No live Week 6 scores are recorded yet.
