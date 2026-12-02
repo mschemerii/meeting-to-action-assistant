@@ -30,6 +30,30 @@ def _deadline(item):
     return matches[0].group() if len(matches) == 1 else None
 
 
+def _has_other_timing_request(transcript, question):
+    """Keep explicit timing requests unless clearly about completed, unrelated work."""
+    stop = {"when", "what", "which", "will", "would", "the", "a", "an", "be",
+            "is", "was", "it", "we", "you", "i", "date", "day", "time", "exact",
+            "specific", "completed", "complete", "ready", "done", "finished"}
+    def topics(text):
+        return set(re.findall(r"\b[a-z]+\b", text.casefold())) - stop
+    target = topics(question)
+    lines = transcript.splitlines()
+    for index, line in enumerate(lines):
+        body = _body(line)
+        if not re.search(r"\b(?:exact|specific|date|day|time|when)\b[^?\n]*\?", body, re.I):
+            continue
+        subject = topics(body)
+        following = _body(lines[index + 1]) if index + 1 < len(lines) else ""
+        # A directly following report of completed work resolves this earlier
+        # question only if its topic is distinct from the candidate question.
+        completed = re.search(r"\balready\s+(?:been\s+)?(?:completed|finished|done|shared)\b", following, re.I)
+        if completed and subject and target and subject.isdisjoint(target):
+            continue
+        return True
+    return False
+
+
 def refine_verified(verified, transcript):
     """Return corrected copies and an audit trail; never add new extracted items.
 
@@ -76,7 +100,7 @@ def refine_verified(verified, transcript):
         if (same_action and TIMING.search(item["question"]) and NO_EXACT.search(body)
                 and "?" not in body
                 and not re.search(r"\b(?:need|must|should|please|confirm|decide|determine|clarify|find out)\b", body, re.I)
-                and not re.search(r"\b(?:exact|specific|date|day|time|when)\b.{0,60}\?", transcript, re.I)):
+                and not _has_other_timing_request(transcript, item["question"])):
             audit.append({"rule": "unsupported_exact_timing_question", "before": dict(item), "after": None})
             continue
         questions.append(item)
