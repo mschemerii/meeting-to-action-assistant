@@ -148,6 +148,9 @@ class MainWindow(QMainWindow):
         self.history_embedding = QLineEdit()
         self.history_embedding.setPlaceholderText("Optional local embedding API (e.g. http://127.0.0.1:8081/v1)")
         layout.addWidget(self.history_embedding)
+        self.history_embedding_model = QLineEdit()
+        self.history_embedding_model.setPlaceholderText("Optional embedding model ID (blank = first advertised)")
+        layout.addWidget(self.history_embedding_model)
         self.history_button = QPushButton("Search and Answer")
         self.history_button.clicked.connect(self._search_history)
         self.history_query.returnPressed.connect(self._search_history)
@@ -158,9 +161,15 @@ class MainWindow(QMainWindow):
         self.history_results = QPlainTextEdit()
         self.history_results.setReadOnly(True)
         layout.addWidget(self.history_results, 1)
+        self.history_sources = QListWidget()
+        self.history_sources.itemActivated.connect(self._navigate_history_source)
+        layout.addWidget(QLabel("Open a source passage to inspect its original transcript."))
+        layout.addWidget(self.history_sources)
         self.pages.addWidget(page)
 
     def _search_history(self):
+        if not self.history_button.isEnabled():
+            return
         query = self.history_query.text().strip()
         if not query:
             self.history_status.setText("Enter a question first.")
@@ -169,16 +178,45 @@ class MainWindow(QMainWindow):
         endpoint = self.llm_url_input.text()
         model = self.llm_model_input.text()
         embedding = self.history_embedding.text().strip()
+        embedding_model = self.history_embedding_model.text().strip()
         self.history_results.clear()
+        self.history_sources.clear()
         def operation():
-            return answer_history(path, query, endpoint, model, embedding_url=embedding)
+            return answer_history(path, query, endpoint, model, embedding_url=embedding, embedding_model=embedding_model)
         def show(result):
             self.history_status.setText(f"Retrieval: {result['mode']}; {len(result['sources'])} passages.")
             lines = [result["answer"], "", "Retrieved source passages:"]
             for source in result["sources"]:
                 lines.extend([f"[{source['citation']}] {source['title']} | meeting {source['meeting_id']} | characters {source['start_char']}–{source['end_char']}", source["content"], ""])
             self.history_results.setPlainText("\n".join(lines))
+            for source in result["sources"]:
+                item = QListWidgetItem(f"[{source['citation']}] {source['title']} — passage {source['chunk_index'] + 1}")
+                item.setData(Qt.ItemDataRole.UserRole, {**source, "database_path": str(Path(path).expanduser().resolve())})
+                self.history_sources.addItem(item)
         self._run_operation(operation, self.history_button, self.history_status, show)
+
+    def _navigate_history_source(self, item):
+        source = item.data(Qt.ItemDataRole.UserRole)
+        path = self.database_input.text()
+        if str(Path(path).expanduser().resolve()) != source["database_path"]:
+            self.history_status.setText("Database changed. Repeat the search.")
+            return
+        try:
+            transcript = get_meeting(path, source["meeting_id"])["transcript_text"]
+            start, end = source["start_char"], source["end_char"]
+            if transcript[start:end] != source["content"]:
+                raise ValueError("Source changed. Repeat the search.")
+            self.navigation.setCurrentRow(0)
+            self._refresh_meetings(source["meeting_id"])
+            # QTextCursor uses UTF-16 code units rather than Python code points.
+            cursor = self.transcript_preview.textCursor()
+            cursor.setPosition(len(transcript[:start].encode("utf-16-le")) // 2)
+            cursor.setPosition(len(transcript[:end].encode("utf-16-le")) // 2, cursor.MoveMode.KeepAnchor)
+            self.transcript_preview.setTextCursor(cursor)
+            self.transcript_preview.ensureCursorVisible()
+        except Exception as error:
+            self.history_status.setText(str(error))
+            self.navigation.setCurrentRow(2)
 
     def _build_configuration_page(self):
         page, layout = self._page(SECTIONS[3], DESCRIPTIONS[3])
