@@ -65,3 +65,27 @@ def test_existing_deadline_not_overwritten():
     quote = "Chris: I will run the review next week."
     result, _ = run(quote, [action(quote, due_date="next week")])
     assert result["action_items"][0]["due_date"] == "next week"
+
+
+def test_full_meeting_unrelated_answered_timing_question():
+    quote = "Chris: I will run the review next week, but there is no specific date yet."
+    text = ("Pat: Can we confirm the budget?\nLee: Yes, finance approved $5,000 this morning.\n"
+            "Pat: When will the draft be ready?\nLee: It has already been completed and shared.\n" + quote)
+    result, audit = run(text, [action(quote)], [{"question": "When will the review be completed?", "evidence": quote}])
+    assert result["action_items"][0]["due_date"] == "next week"
+    assert result["unresolved_questions"] == []
+    assert len(audit) == 2
+
+
+def test_prior_same_topic_question_preserved():
+    quote = "Chris: I will run the review next week, but there is no specific date yet."
+    text = "Pat: When will the review be completed?\n" + quote
+    result, _ = run(text, [action(quote)], [{"question": "When will the review be completed?", "evidence": quote}])
+    assert len(result["unresolved_questions"]) == 1
+
+
+def test_prior_unanswered_other_topic_keeps_ambiguous_candidate():
+    quote = "Chris: I will run the review next week, but there is no specific date yet."
+    text = "Pat: When will the draft be ready?\nLee: I do not know.\n" + quote
+    result, _ = run(text, [action(quote)], [{"question": "When will the review be completed?", "evidence": quote}])
+    assert len(result["unresolved_questions"]) == 1
