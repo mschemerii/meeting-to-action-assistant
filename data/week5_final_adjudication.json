@@ -1,5 +1,5 @@
 {
-  "review_status": "assistant-reviewed; student confirmation pending",
+  "review_status": "assistant-reviewed; student confirmed",
   "run_id": "run_20261202T072247Z_s0hnfaal",
   "method": "Explicit semantic equivalence pairs; predicted index, reference index",
   "cases": [
@@ -74,5 +74,6 @@
         "unresolved_questions": []
       }
     }
-  ]
+  ],
+  "student_confirmation_date": "2026-12-02"
 }
