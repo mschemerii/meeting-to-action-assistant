@@ -311,20 +311,54 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
     with _connection(path) as conn:
         if conn.execute("SELECT 1 FROM meetings WHERE id=?", (meeting_id,)).fetchone() is None:
             raise KeyError(f"Unknown meeting: {meeting_id}")
-        # Old evidence is removed first; delete child items without touching status history
-        # of any other meeting.
+        # Lock before reconciliation so a concurrent status update cannot be lost.
+        conn.execute("BEGIN IMMEDIATE")
+        from collections import Counter
+        def key(description, owner, due, quote, start, end):
+            return (description, owner, due, quote, start, end)
+        old = {}
+        for row in conn.execute("""SELECT a.id,a.description,a.owner,a.due_date,
+                   e.quotation,e.start_char,e.end_char FROM action_items a
+                   LEFT JOIN evidence_spans e ON e.action_id=a.id WHERE a.meeting_id=?""",
+                   (meeting_id,)):
+            old.setdefault(key(*row[1:]), []).append(row[0])
+        incoming = Counter(key(i["description"], i["owner"], i["due_date"],
+                               i["evidence"], i["start_char"], i["end_char"])
+                           for i in result["verified"]["action_items"])
+        retained = {k: ids[0] for k, ids in old.items()
+                    if len(ids) == 1 and incoming[k] == 1}
+        # Refuse ambiguous replacement of user-managed records rather than erase history.
+        keep = set(retained.values())
+        for ids in old.values():
+            for action_id in ids:
+                if action_id not in keep and conn.execute(
+                    "SELECT 1 FROM action_items WHERE id=? AND (status='completed' OR EXISTS "
+                    "(SELECT 1 FROM action_status_events WHERE action_id=?))",
+                    (action_id, action_id)).fetchone():
+                    raise ValueError("Reprocessing would replace a tracked commitment; previous extraction preserved.")
         conn.execute("DELETE FROM evidence_spans WHERE meeting_id=?", (meeting_id,))
         for _, table, _, _ in mapping:
-            conn.execute(f"DELETE FROM {table} WHERE meeting_id=?", (meeting_id,))
+            if table == "action_items":
+                for ids in old.values():
+                    for action_id in ids:
+                        if action_id not in keep:
+                            conn.execute("DELETE FROM action_items WHERE id=?", (action_id,))
+            else:
+                conn.execute(f"DELETE FROM {table} WHERE meeting_id=?", (meeting_id,))
         for kind, table, field, evidence_field in mapping:
             for item in result["verified"][kind]:
                 item_id = str(uuid4())
                 if kind == "action_items":
-                    conn.execute(
-                        """INSERT INTO action_items(id, meeting_id, description, owner, due_date)
-                           VALUES (?,?,?,?,?)""",
-                        (item_id, meeting_id, item[field], item["owner"], item["due_date"])
-                    )
+                    match = retained.get(key(item[field], item["owner"], item["due_date"],
+                                             item["evidence"], item["start_char"], item["end_char"]))
+                    if match:
+                        item_id = match
+                    else:
+                        conn.execute(
+                            """INSERT INTO action_items(id, meeting_id, description, owner, due_date)
+                               VALUES (?,?,?,?,?)""",
+                            (item_id, meeting_id, item[field], item["owner"], item["due_date"])
+                        )
                 else:
                     conn.execute(
                         f"INSERT INTO {table} (id, meeting_id, {field}) VALUES (?,?,?)",
@@ -355,7 +389,7 @@ def list_action_items(path: str | Path) -> list[dict]:
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute(
             """SELECT a.id, a.meeting_id, a.description, a.owner, a.due_date,
-                      m.source_filename, e.quotation, e.start_char, e.end_char
+                      a.status, a.completed_at, m.source_filename, e.quotation, e.start_char, e.end_char
                FROM action_items a JOIN meetings m ON m.id=a.meeting_id
                LEFT JOIN evidence_spans e ON e.action_id=a.id
                ORDER BY a.created_at DESC"""
@@ -377,3 +411,30 @@ def get_extraction(path: str | Path, meeting_id: str) -> dict:
                     ON e.{evidence_field}=t.id WHERE t.meeting_id=?""", (meeting_id,)
             )]
         return data
+
+
+def change_action_status(path, action_id, status, note=None):
+    """Atomically change status and append an audit event; repeated requests are no-ops."""
+    if status not in {"open", "completed"}:
+        raise ValueError("Invalid action status")
+    with _connection(path) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT status FROM action_items WHERE id=?", (action_id,)).fetchone()
+        if row is None:
+            raise KeyError(action_id)
+        if row[0] == status:
+            return False
+        conn.execute("""UPDATE action_items SET status=?, updated_at=CURRENT_TIMESTAMP,
+                     completed_at=CASE WHEN ?='completed' THEN CURRENT_TIMESTAMP ELSE NULL END
+                     WHERE id=?""", (status, status, action_id))
+        conn.execute("""INSERT INTO action_status_events(id,action_id,old_status,new_status,note)
+                     VALUES (?,?,?,?,?)""", (str(uuid4()), action_id, row[0], status, note))
+        return True
+
+
+def action_history(path, action_id):
+    with _connection(path) as conn:
+        conn.row_factory = sqlite3.Row
+        return [dict(row) for row in conn.execute(
+            "SELECT * FROM action_status_events WHERE action_id=? ORDER BY changed_at,rowid",
+            (action_id,))]
