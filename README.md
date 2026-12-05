@@ -12,7 +12,8 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 - **Week 4 foundation:** Implemented and merged into `main`. Python 3.12, PySide6, SQLite, the managed local llama.cpp runtime, configuration and health checks, and initial local model comparison.
 - **Week 5 implementation:** Initial implementation merged in PR #3 on November 28. Final extraction corrections and benchmark accepted December 2 in PR #5.
 - **Week 5 acceptance:** Final synthetic benchmark passed (student-confirmed semantic F1 1.000); 68 tests passed on the integrated Week 6 branch. The student confirmed all Week 5 desktop acceptance checks on December 2.
-- **Week 6:** Historical search/RAG implemented separately in draft PR #4; live acceptance pending. Weeks 7–8 remain future milestones.
+- **Week 6:** Historical search/RAG merged into main; comprehensive live evaluation remains pending.
+- **Week 7:** Lifecycle and desktop tracking implemented on the feature branch; runtime acceptance and regression execution pending.
 
 ## Set up and run on macOS
 
@@ -29,7 +30,7 @@ bash scripts/start_app.sh
 
 The launcher uses the project's virtual environment and starts the GUI with a managed local llama.cpp process. In **Configuration**, choose the local server executable and the **Qwen3.5-4B-Q4_K_M.gguf** model, then **Save Configuration** and restart. The saved model identifier must match the model exposed by the local server (check `http://127.0.0.1:8080/v1/models`). The 0.8B GGUF remains a research baseline.
 
-Stop an unrelated process already using port 8080 before starting the managed server. The application does not terminate unrelated servers. See [runtime notes](runtime/llama.cpp/README.md) for shared-library limitations. Use `bash scripts/migrate_local_assets.sh` to copy existing assets without overwriting them.
+Stop an unrelated process already using the configured port (default 8080) before starting the managed server. The application does not terminate unrelated servers. See [runtime notes](runtime/llama.cpp/README.md) for shared-library limitations. Use `bash scripts/migrate_local_assets.sh` to copy existing assets without overwriting them.
 
 Test the Python project with:
 
@@ -39,14 +40,14 @@ python -m pytest -q
 
 A model health response or a passing mocked test is **not** evidence of real extraction accuracy.
 
-## Implemented features on the Week 6 branch
+## Implemented features
 
 | Area | Functionality |
 |---|---|
 | Meetings | Import and list TXT, DOCX, and text-based PDF transcripts; select, process, and inspect results |
 | Extraction | Query a configured **localhost-only** model for decisions, accepted actions, blockers, and open questions |
 | Evidence | Validate supporting quotations against transcript text and retain matching character offsets |
-| Action Items | Display extracted actions, owners, deadlines, and navigate to supporting transcript evidence |
+| Action Items | Complete/reopen actions, record notes and history, filter by status/owner/meeting/deadline, search descriptions, navigate to evidence |
 | Persistence | Store source text, metadata, extraction records, processing state, and errors in SQLite; avoid duplicate imports |
 | Configuration | Initialize/check database, choose runtime/model, test local LLM connectivity |
 | Evaluation | Reproducible labeled synthetic dataset, strict normalized-text scores, separate human-adjudicated semantic scores |
@@ -122,9 +123,9 @@ python -m meeting_to_action.evaluation \
 
 ## Git workflow and remaining scope
 
-PR #3 merged the initial Week 5 implementation. Final corrections are accepted in PR #5. Week 6 remains separate and requires its own acceptance before merging. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
+PR #3 merged the initial Week 5 implementation. Final corrections are accepted in PR #5. Week 6 has been merged; live evaluation remains pending. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
 
-Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 6 is implemented on its separate feature branch but not yet accepted; Weeks 7–8 remain planned.
+Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 7 implementation is on the lifecycle branch; Week 8 remains planned.
 
 ## Privacy and limitations
 
@@ -147,3 +148,7 @@ See `data/week5_final_correction_audit.json` for the three transformations. The 
 ## Week 6 evaluation
 
 See [Week 6 implementation and evaluation](docs/week6.md). The separate synthetic benchmark is `data/week6_rag_examples.json`. Run `python scripts/run_week6_evaluation.py --retrieval-only` for offline lexical retrieval, or omit that option with the local chat model running. Dense comparison requires a separate local embedding server. No live Week 6 scores are recorded yet.
+
+## Week 7 lifecycle
+
+The GUI starts the saved local model by default. Set `MEETING_TO_ACTION_AUTO_START_LLAMA=0` for offline startup. Configuration provides start, stop and restart controls. The shutdown grace period is five seconds before forced termination of the owned process. Exact unique commitment matches retain their IDs and status history on reprocessing; conflicting tracked commitments cause the replacement to be refused rather than lose history. See [Week 7 implementation and acceptance checklist](docs/week7.md) and [Week 8 test plan](docs/week8-test-plan.md). No new test results are claimed until executed.
