@@ -37,3 +37,17 @@ Review each returned answer against expected meaning, including contradictory ev
 ## Acceptance
 
 Run tests locally and repeat Week 5 regression benchmark if extraction changes (none are intended). Test lexical and dense search in the GUI on multiple synthetic meetings; open source passages, verify offsets, test absent topics, restart and confirm cached embeddings and existing records persist. Validate error behavior when either local server is unavailable. Do not merge PR #4 until student acceptance and actual evaluation results are documented.
+
+## December 5 closeout review
+
+GitHub Actions Python checks succeeded for revision 1801272 (run 46834256738). An independent deterministic cross-check of the repository fixture and lexical cosine algorithm found all labeled spans within the first five results: Precision@5 = 0.22, Recall@5 = 1.00, MRR = 0.8833 across ten questions with relevant spans. The two unanswerable questions are excluded from these ranking metrics. This cross-check reimplemented the published scoring logic over the six short single-chunk transcripts; it was not a run of the Python application, SQLite, or live local LLM. All labeled quotations were found in the fixture. The q03 and q11 reference passages ranked second and third respectively; distractors remain. No live latency or dense retrieval measurements are claimed.
+
+For each live evaluation run, create an explicit review template, inspect predictions and fill in the boolean fields before scoring:
+
+```bash
+python scripts/adjudicate_week6.py results/week6/run_DIRECTORY --template
+# Edit semantic_adjudication.json in that run directory.
+python scripts/adjudicate_week6.py results/week6/run_DIRECTORY
+```
+
+Answer accuracy and abstention accuracy use all questions; citation relevance and semantic grounding are question-level measures over non-abstained responses, with errors counted as failures. Correct abstentions do not contribute a citation denominator. Blank, partial, duplicate, or retrieval-only adjudications are rejected. Actual local inference, dense comparison and macOS desktop acceptance remain pending. The new scoring tests are not evidence of live-model performance.
