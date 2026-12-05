@@ -4,11 +4,11 @@ from __future__ import annotations
 from pathlib import Path
 import socket
 
-from PySide6.QtCore import QThread, Signal, Qt, QProcess
+from PySide6.QtCore import QThread, Signal, Qt, QProcess, QTimer, QEvent
 from PySide6.QtWidgets import (
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
-    QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
+    QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QDialog, QComboBox, QInputDialog, QApplication,
 )
 
 from meeting_to_action.configuration import (
@@ -18,7 +18,7 @@ from meeting_to_action.llm_health import test_llm, normalized_local_base_url, wa
 from meeting_to_action.local_runtime import runtime_status
 from meeting_to_action.storage import (
     database_health, initialize_database, import_meeting, list_meetings, get_meeting,
-    get_extraction, list_action_items, save_extraction, set_processing_status
+    get_extraction, list_action_items, save_extraction, set_processing_status, change_action_status, action_history
 )
 from meeting_to_action.ingestion import read_transcript
 from meeting_to_action.extraction import extract_meeting
@@ -27,7 +27,7 @@ from meeting_to_action.history import answer_history
 SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
 DESCRIPTIONS = (
     "Import TXT, DOCX or text-based PDF files, process locally, and inspect evidence.",
-    "Review extracted actions and jump to their transcript evidence; tracking comes in Week 7.",
+    "Review extracted actions and jump to their transcript evidence; track completion and review history.",
     "Search stored transcripts and generate locally grounded answers.",
     "Check local database integrity and verify the LLM answers a real prompt.",
 )
@@ -58,10 +58,24 @@ class MainWindow(QMainWindow):
         self.resize(1050, 650)
         self._workers: list[OperationThread] = []
         self._managed_model_ready = False
+        self._closing = False
+        self._allow_close = False
+        self._stopping = False
+        self._generation = 0
+        self._progress = None
+        self._restart = False
+        self._loaded_name = ""
+        self._startup_error = None
         self.llama_process = QProcess(self)
         self.llama_process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self.llama_process.errorOccurred.connect(self._llama_error)
         self.llama_process.finished.connect(self._llama_finished)
+        self.llama_process.started.connect(self._llama_started)
+        self.llama_process.readyReadStandardOutput.connect(self._drain_log)
+        self._log = ''
+        self._kill_timer = QTimer(self)
+        self._kill_timer.setSingleShot(True)
+        self._kill_timer.timeout.connect(self._force_stop)
 
         root = QWidget(self)
         layout = QHBoxLayout(root)
@@ -84,7 +98,9 @@ class MainWindow(QMainWindow):
         self.navigation.currentRowChanged.connect(self._on_navigation)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Week 6 — historical search")
+        self.statusBar().showMessage("Week 7 — action lifecycle")
+        self._set_ai_ready(False)
+        QApplication.instance().installEventFilter(self)
 
     @staticmethod
     def _page(title: str, description: str):
@@ -133,10 +149,32 @@ class MainWindow(QMainWindow):
         self.refresh_summary_button.clicked.connect(self._refresh_summary)
         layout.addWidget(self.action_summary)
         layout.addWidget(self.refresh_summary_button)
+        filters = QFormLayout()
+        self.action_filter = QComboBox()
+        self.action_filter.addItems(["All", "open", "completed"])
+        filters.addRow("Status", self.action_filter)
+        self.action_fields = {}
+        for name in ("description", "owner", "source_filename", "due_date"):
+            field = QLineEdit()
+            field.setPlaceholderText("Contains text")
+            filters.addRow(name.replace("_", " ").title(), field)
+            self.action_fields[name] = field
+            field.textChanged.connect(self._refresh_actions)
+        self.action_filter.currentTextChanged.connect(self._refresh_actions)
+        layout.addLayout(filters)
         self.actions_list = QListWidget()
         self.actions_list.itemActivated.connect(self._navigate_to_action)
         self.actions_list.itemDoubleClicked.connect(self._navigate_to_action)
         layout.addWidget(self.actions_list)
+        controls = QHBoxLayout()
+        for label, status in (("Complete", "completed"), ("Reopen", "open")):
+            button = QPushButton(label)
+            button.clicked.connect(lambda checked=False, s=status: self._change_action(s))
+            controls.addWidget(button)
+        history = QPushButton("Status History")
+        history.clicked.connect(self._show_action_history)
+        controls.addWidget(history)
+        layout.addLayout(controls)
         layout.addWidget(QLabel("Double-click an action to inspect its transcript evidence."))
         self.pages.addWidget(page)
 
@@ -168,7 +206,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(page)
 
     def _search_history(self):
-        if not self.history_button.isEnabled():
+        if self._closing or not self._managed_model_ready or not self.history_button.isEnabled():
             return
         query = self.history_query.text().strip()
         if not query:
@@ -297,6 +335,9 @@ class MainWindow(QMainWindow):
         self.stop_llama_button.setEnabled(False)
         operations.addWidget(self.start_llama_button)
         operations.addWidget(self.stop_llama_button)
+        self.restart_button = QPushButton('Restart Managed Server')
+        self.restart_button.clicked.connect(self._restart_llama)
+        operations.addWidget(self.restart_button)
         runtime_layout.addLayout(operations)
         self.runtime_status = QLabel("No managed llama.cpp process running")
         self.runtime_status.setWordWrap(True)
@@ -314,7 +355,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(scroll)
 
     def _run_operation(self, operation, button: QPushButton, label: QLabel, success):
-        if not button.isEnabled():
+        if self._closing or not button.isEnabled():
             return
         button.setEnabled(False)
         label.setText("Checking…")
@@ -322,14 +363,18 @@ class MainWindow(QMainWindow):
         self._workers.append(worker)
 
         def finished(result, error):
+            if self._closing:
+                return
             button.setEnabled(True)
+            if button in (self.test_llm_button, self.process_button, self.history_button):
+                button.setEnabled(self._managed_model_ready)
             if error is not None:
                 label.setText("Failed: " + error)
                 self.statusBar().showMessage("Operation failed")
             else:
                 success(result)
         worker.result_ready.connect(finished)
-        worker.finished.connect(lambda: self._workers.remove(worker))
+        worker.finished.connect(lambda: self._worker_done(worker))
         worker.finished.connect(worker.deleteLater)
         worker.start()
 
@@ -453,103 +498,212 @@ class MainWindow(QMainWindow):
             " (" + str(result["model_size_mb"]) + " MB)"
         )
 
+    def _set_ai_ready(self, ready):
+        self._managed_model_ready = ready
+        for button in (self.test_llm_button, self.process_button, self.history_button):
+            button.setEnabled(ready and not self._closing)
+
+    def _show_progress(self, title, message):
+        self._hide_progress()
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        dialog.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint)
+        dialog.reject = lambda: None
+        layout = QVBoxLayout(dialog)
+        self._progress_label = QLabel(message)
+        self._progress_label.setWordWrap(True)
+        layout.addWidget(self._progress_label)
+        dialog.resize(450, 120)
+        self._progress = dialog
+        dialog.show()
+
+    def _hide_progress(self):
+        if self._progress is not None:
+            self._progress.hide()
+            self._progress.deleteLater()
+            self._progress = None
+
     def _start_llama(self):
         from urllib.parse import urlsplit
-        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
-            self.runtime_status.setText("Managed llama.cpp is already running")
+        if self._closing or self._stopping or self.llama_process.state() != QProcess.ProcessState.NotRunning:
             return
-        found = runtime_status(self.model_path_input.text(), self.binary_input.text())
-        if not (found["binary_available"] and found["model_available"]):
-            self.runtime_status.setText("Binary or model missing. Run bash scripts/setup_local_runtime.sh")
-            return
+        self._set_ai_ready(False)
+        self._startup_error = None
         try:
+            found = runtime_status(self.model_path_input.text(), self.binary_input.text())
+            if not (found["binary_available"] and found["model_available"]):
+                raise ValueError("Missing llama-server executable or GGUF model. Check Configuration.")
             base = normalized_local_base_url(self.llm_url_input.text())
-            if urlsplit(base).port != 8080:
-                raise ValueError("Managed server requires localhost port 8080")
-        except ValueError as error:
-            self.runtime_status.setText(str(error))
+            parts = urlsplit(base)
+            if parts.hostname not in ("localhost", "127.0.0.1"):
+                raise ValueError("Managed server requires IPv4 localhost.")
+            port = parts.port
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", port))
+            model = Path(self.model_path_input.text()).expanduser()
+        except (ValueError, OSError) as error:
+            self._offer_start_error(str(error))
             return
-        try:
-            with socket.create_connection(("127.0.0.1", 8080), timeout=0.25):
-                self.runtime_status.setText(
-                    "Port 8080 is occupied by another server. Stop it before using Start llama.cpp."
-                )
-                return
-        except OSError:
-            pass
-        model = Path(self.model_path_input.text()).expanduser()
-        # Only the server started from this window can be tested by this button.
-        self._managed_model_ready = False
-        self.test_llm_button.setEnabled(False)
-        self.llm_status.setText("Waiting for llama.cpp to load the selected model…")
-        self.llama_process.start(
-            self.binary_input.text(),
-            ["--host", "127.0.0.1", "--port", "8080", "-m", str(model),
-             "-c", "8192", "--jinja", "--alias", model.name],
-        )
-        if self.llama_process.waitForStarted(1500):
-            self.llm_model_input.setText(model.name)
-            self.runtime_status.setText("Started " + model.name + "; loading…")
-            self.start_llama_button.setEnabled(False)
-            self.stop_llama_button.setEnabled(True)
-            self._wait_for_llama_ready(model.name)
-        else:
-            self.runtime_status.setText("Start failed: " + self.llama_process.errorString())
+        self._generation += 1
+        self._loaded_name = model.name
+        self._endpoint = "http://127.0.0.1:" + str(port) + "/v1"
+        self._log = ""
+        self.start_llama_button.setEnabled(False)
+        self.stop_llama_button.setEnabled(True)
+        self._show_progress("Starting llama-server",
+                            f"Loading model: {model.name}\nServer: {self._endpoint}\nStarting process…")
+        self.runtime_status.setText("Starting " + model.name)
+        self.llama_process.start(str(Path(self.binary_input.text()).expanduser()),
+            ["--host", "127.0.0.1", "--port", str(port), "-m", str(model),
+             "-c", "8192", "--jinja", "--alias", model.name])
 
-    def _wait_for_llama_ready(self, expected_model):
-        """Do not enable LLM testing until the selected model is loaded."""
-        endpoint = self.llm_url_input.text()
-        worker = OperationThread(
-            lambda: wait_for_local_model(endpoint, expected_model, timeout=90), self
-        )
+    def _llama_started(self):
+        if self._stopping or self._closing:
+            self.llama_process.terminate()
+            return
+        self._progress_label.setText(f"Loading model: {self._loaded_name}\nServer: {self._endpoint}\nWaiting for model initialization…")
+        generation = self._generation
+        endpoint, model = self._endpoint, self._loaded_name
+        worker = OperationThread(lambda: wait_for_local_model(endpoint, model, timeout=90), self)
         self._workers.append(worker)
-
-        def ready(loaded_model, error):
-            if self.llama_process.state() == QProcess.ProcessState.NotRunning:
+        def ready(loaded, error):
+            if generation != self._generation or self._closing or self._stopping:
                 return
-            if error is not None:
-                self.runtime_status.setText("llama.cpp readiness failed: " + error)
-                self.llm_status.setText("Not ready — check the server and model paths")
+            if self.llama_process.state() != QProcess.ProcessState.Running:
                 return
-            self._managed_model_ready = True
-            self.llm_model_input.setText(loaded_model)
-            self.runtime_status.setText("Ready: " + loaded_model)
-            self.llm_status.setText("Model loaded. Select Test LLM Response.")
-            self.test_llm_button.setEnabled(True)
-
+            if error:
+                self._startup_error = error
+                self._stop_llama()
+                return
+            self.llm_model_input.setText(loaded)
+            self.llm_url_input.setText(endpoint)
+            self.runtime_status.setText("Ready: " + loaded)
+            self.llm_status.setText("Model loaded.")
+            self._set_ai_ready(True)
+            self._hide_progress()
         worker.result_ready.connect(ready)
-        worker.finished.connect(lambda: self._workers.remove(worker))
+        worker.finished.connect(lambda: self._worker_done(worker))
         worker.finished.connect(worker.deleteLater)
         worker.start()
 
-    def _stop_llama(self):
-        self._managed_model_ready = False
-        self.test_llm_button.setEnabled(False)
-        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
-            self.runtime_status.setText("Stopping managed llama.cpp…")
-            self.llama_process.terminate()
+    def _worker_done(self, worker):
+        if worker in self._workers:
+            self._workers.remove(worker)
+        self._finish_close()
 
-    def _llama_error(self, error):
-        self._managed_model_ready = False
-        self.test_llm_button.setEnabled(False)
-        self.runtime_status.setText("llama.cpp error: " + self.llama_process.errorString())
+    def _drain_log(self):
+        self._log = (self._log + bytes(self.llama_process.readAllStandardOutput()).decode("utf-8", errors="replace"))[-4000:]
 
-    def _llama_finished(self, code, status):
-        self._managed_model_ready = False
-        self.test_llm_button.setEnabled(False)
+    def _offer_start_error(self, message):
+        self._hide_progress()
+        self.runtime_status.setText(message)
         self.start_llama_button.setEnabled(True)
         self.stop_llama_button.setEnabled(False)
-        log = bytes(self.llama_process.readAllStandardOutput()).decode("utf-8", errors="replace")
-        suffix = ": " + log[-300:] if code and log else ""
-        self.runtime_status.setText("Managed llama.cpp exited (code " + str(code) + ")" + suffix)
+        if self._closing:
+            self._finish_close()
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle("Local server unavailable")
+        box.setText(message)
+        retry = box.addButton("Retry", QMessageBox.ButtonRole.AcceptRole)
+        config = box.addButton("Configuration", QMessageBox.ButtonRole.ActionRole)
+        box.addButton("Continue without AI", QMessageBox.ButtonRole.RejectRole)
+        def chosen(button):
+            if button == retry:
+                QTimer.singleShot(0, self._start_llama)
+            elif button == config:
+                self.navigation.setCurrentRow(3)
+        box.buttonClicked.connect(chosen)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.open()
+
+    def _restart_llama(self):
+        if self._closing or self._stopping:
+            return
+        if self.llama_process.state() == QProcess.ProcessState.NotRunning:
+            self._start_llama()
+        else:
+            self._restart = True
+            self._stop_llama()
+
+    def _stop_llama(self):
+        if self._stopping:
+            return
+        self._generation += 1
+        self._set_ai_ready(False)
+        if self.llama_process.state() == QProcess.ProcessState.NotRunning:
+            self._finish_close()
+            return
+        self._stopping = True
+        self._show_progress("Shutting down llama-server",
+                            f"Model: {self._loaded_name}\nWaiting for server termination…")
+        self.start_llama_button.setEnabled(False)
+        self.stop_llama_button.setEnabled(False)
+        self.llama_process.terminate()
+        self._kill_timer.start(5000)
+
+    def _force_stop(self):
+        if self._stopping and self.llama_process.state() != QProcess.ProcessState.NotRunning:
+            self._progress_label.setText(f"Model: {self._loaded_name}\nGraceful timeout; forcing termination…")
+            self.llama_process.kill()
+
+    def _llama_error(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self._kill_timer.stop()
+            self._stopping = False
+            self._set_ai_ready(False)
+            self._offer_start_error(self.llama_process.errorString())
+
+    def _llama_finished(self, code, status):
+        was_stopping = self._stopping
+        self._stopping = False
+        self._generation += 1
+        self._kill_timer.stop()
+        self._drain_log()
+        self._set_ai_ready(False)
+        self._hide_progress()
+        self.start_llama_button.setEnabled(not self._closing)
+        self.stop_llama_button.setEnabled(False)
+        self.runtime_status.setText(f"Managed server exited ({code})")
+        if self._closing:
+            self._finish_close()
+        elif self._startup_error or not was_stopping:
+            error, self._startup_error = self._startup_error or self._log or "Unexpected server exit", None
+            self._restart = False
+            self._offer_start_error(error)
+        elif self._restart:
+            self._restart = False
+            QTimer.singleShot(0, self._start_llama)
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Quit and not self._allow_close:
+            self.close()
+            return True
+        return super().eventFilter(watched, event)
+
+    def _finish_close(self):
+        if not self._closing or self._workers or self.llama_process.state() != QProcess.ProcessState.NotRunning:
+            return
+        self._hide_progress()
+        self._allow_close = True
+        QTimer.singleShot(0, self.close)
 
     def closeEvent(self, event):
-        if self.llama_process.state() != QProcess.ProcessState.NotRunning:
-            self.llama_process.terminate()
-            if not self.llama_process.waitForFinished(3000):
-                self.llama_process.kill()
-                self.llama_process.waitForFinished(1500)
-        super().closeEvent(event)
+        if self._allow_close:
+            super().closeEvent(event)
+            return
+        event.ignore()
+        if self._closing:
+            return
+        self._closing = True
+        self._restart = False
+        self._set_ai_ready(False)
+        self.centralWidget().setEnabled(False)
+        self._stop_llama()
+        if self._workers and self.llama_process.state() == QProcess.ProcessState.NotRunning:
+            self._show_progress("Closing application", "Waiting for active operations to finish…")
+        self._finish_close()
 
     def _unused_preview_transcript(self):
         filename, _ = QFileDialog.getOpenFileName(
@@ -660,6 +814,7 @@ class MainWindow(QMainWindow):
                 f"{len(result['rejected'])} unsupported/invalid items."
             )
             self._refresh_meetings(meeting_id)
+            self._refresh_actions()
         self._run_operation(operation, self.process_button, self.meeting_status, show)
 
     def _refresh_actions(self):
@@ -668,7 +823,13 @@ class MainWindow(QMainWindow):
             if not Path(self.database_input.text()).is_file():
                 return
             for action in list_action_items(self.database_input.text()):
-                label = (f"{action['description']} | {action['owner'] or 'Unassigned'} | "
+                if self.action_filter.currentText() not in ("All", action["status"]):
+                    continue
+                if any(field.text().strip().casefold() not in str(action.get(name) or "").casefold()
+                       for name, field in self.action_fields.items()):
+                    continue
+                action["database_path"] = str(Path(self.database_input.text()).expanduser().resolve())
+                label = (f"[{action['status']}] {action['description']} | {action['owner'] or 'Unassigned'} | "
                          f"{action['due_date'] or 'No due date'}")
                 item = QListWidgetItem(label)
                 item.setData(Qt.ItemDataRole.UserRole, action)
@@ -676,13 +837,49 @@ class MainWindow(QMainWindow):
         except Exception as error:
             self.action_summary.setText("Unable to load actions: " + str(error))
 
+    def _selected_action(self):
+        item = self.actions_list.currentItem()
+        if item is None:
+            raise ValueError("Select an action first.")
+        action = item.data(Qt.ItemDataRole.UserRole)
+        if action["database_path"] != str(Path(self.database_input.text()).expanduser().resolve()):
+            raise ValueError("Database changed; refresh actions.")
+        return action
+
+    def _change_action(self, status):
+        try:
+            action = self._selected_action()
+            note, accepted = QInputDialog.getText(self, "Change action status", "Optional note:")
+            if accepted:
+                change_action_status(action["database_path"], action["id"], status, note.strip() or None)
+                self._refresh_actions()
+        except Exception as error:
+            QMessageBox.warning(self, "Action status", str(error))
+
+    def _show_action_history(self):
+        try:
+            action = self._selected_action()
+            events = action_history(action["database_path"], action["id"])
+            lines = [f"Completed: {action['completed_at'] or 'Not completed'}"]
+            lines.extend(f"{e['changed_at']} UTC: {e['old_status']} → {e['new_status']} | {e['note'] or ''}" for e in events)
+            QMessageBox.information(self, "Action status history", "\n".join(lines))
+        except Exception as error:
+            QMessageBox.warning(self, "Action history", str(error))
+
     def _navigate_to_action(self, item):
         action = item.data(Qt.ItemDataRole.UserRole)
+        if action["database_path"] != str(Path(self.database_input.text()).expanduser().resolve()):
+            self.action_summary.setText("Database changed; refresh actions.")
+            return
         self.navigation.setCurrentRow(0)
         self._refresh_meetings(action["meeting_id"])
         if action.get("start_char") is not None:
             cursor = self.transcript_preview.textCursor()
-            cursor.setPosition(action["start_char"])
-            cursor.setPosition(action["end_char"], cursor.MoveMode.KeepAnchor)
+            transcript = self.transcript_preview.toPlainText()
+            start, end = action["start_char"], action["end_char"]
+            if transcript[start:end] != action["quotation"]:
+                return
+            cursor.setPosition(len(transcript[:start].encode("utf-16-le")) // 2)
+            cursor.setPosition(len(transcript[:end].encode("utf-16-le")) // 2, cursor.MoveMode.KeepAnchor)
             self.transcript_preview.setTextCursor(cursor)
             self.transcript_preview.ensureCursorVisible()
