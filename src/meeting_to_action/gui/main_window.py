@@ -164,7 +164,6 @@ class MainWindow(QMainWindow):
         layout.addLayout(filters)
         self.actions_list = QListWidget()
         self.actions_list.itemActivated.connect(self._navigate_to_action)
-        self.actions_list.itemDoubleClicked.connect(self._navigate_to_action)
         layout.addWidget(self.actions_list)
         controls = QHBoxLayout()
         for label, status in (("Complete", "completed"), ("Reopen", "open")):
@@ -386,6 +385,7 @@ class MainWindow(QMainWindow):
             self.database_input.setText(filename)
             self.database_status.setText("Path changed — retest")
             self.action_summary.setText("Path changed — refresh summary")
+            self._refresh_actions()
 
     def _save_configuration(self):
         from meeting_to_action.llm_health import normalized_local_base_url
@@ -663,6 +663,8 @@ class MainWindow(QMainWindow):
         self._drain_log()
         self._set_ai_ready(False)
         self._hide_progress()
+        if self._closing and self._workers:
+            self._show_progress("Closing application", "Waiting for active operations to finish…")
         self.start_llama_button.setEnabled(not self._closing)
         self.stop_llama_button.setEnabled(False)
         self.runtime_status.setText(f"Managed server exited ({code})")
@@ -683,7 +685,7 @@ class MainWindow(QMainWindow):
         return super().eventFilter(watched, event)
 
     def _finish_close(self):
-        if not self._closing or self._workers or self.llama_process.state() != QProcess.ProcessState.NotRunning:
+        if not self._closing or self._allow_close or self._workers or self.llama_process.state() != QProcess.ProcessState.NotRunning:
             return
         self._hide_progress()
         self._allow_close = True
