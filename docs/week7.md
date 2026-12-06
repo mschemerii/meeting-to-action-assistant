@@ -7,8 +7,8 @@ The desktop now starts the saved local model by default, uses QProcess signals a
 
 Action status changes and notes are atomic SQLite transactions using existing tables. Completion timestamps are cleared on reopening; history remains. Reprocessing preserves unique exact matches of description, owner, deadline, evidence and offsets; ambiguous changes to tracked commitments abort replacement. No schema migration was introduced. Filters use case-insensitive substring matching, including literal deadline text.
 
-## Implementation acceptance checklist (not yet executed)
-- [ ] Compile and run automated tests.
+## Week 8 comprehensive acceptance checklist
+- [ ] Compile and rerun automated tests on final revision.
 - [ ] Start with saved model; observe model name, endpoint and progress.
 - [ ] Verify missing model, missing binary, occupied port, unexpected exit and retry/offline paths.
 - [ ] Stop/restart in Configuration; confirm unrelated processes remain running.
@@ -17,4 +17,6 @@ Action status changes and notes are atomic SQLite transactions using existing ta
 - [ ] Exercise all filters and evidence navigation, including non-BMP Unicode.
 - [ ] Reprocess exact and changed tracked commitments; confirm preservation or explicit refusal.
 
-No live test results or new accuracy scores are claimed. The draft PR must remain unmerged until implementation acceptance and explicit approval.
+## Week 7 observed results
+
+December 5: local compilation succeeded; 75 automated tests passed in 1.22 seconds before the final shutdown correction. The port probe now permits address reuse, and the modal remains until final close. The student reported clean shutdown with a barely visible notification. No post-correction regression result or new accuracy score is claimed. The student explicitly approved merging PR #6; remaining validation is deferred to Week 8.
