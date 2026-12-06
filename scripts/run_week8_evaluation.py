@@ -1,0 +1,198 @@
+"""Week 8 benchmark: validate, freeze, predict and score without label leakage."""
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from time import perf_counter
+from types import SimpleNamespace
+from statistics import mean
+
+from meeting_to_action.configuration import llm_url, llm_model
+from meeting_to_action.evidence import KINDS, TEXT_KEYS
+from meeting_to_action.evaluation import evaluate, evaluate_semantic
+from meeting_to_action.extraction import extract_meeting
+from meeting_to_action.history import answer_history, NO_ANSWER
+from meeting_to_action.storage import initialize_database, import_meeting, get_meeting
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def write(path, obj):
+    with path.open("x", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+def validate(root):
+    manifest = read(root / "manifest.json")
+    meetings = manifest["meetings"]
+    if len(meetings) != 24 or len({m["id"] for m in meetings}) != 24:
+        raise ValueError("Expected 24 unique meetings")
+    if sum(m["split"] == "development" for m in meetings) != 6 or sum(m["split"] == "heldout_draft" for m in meetings) != 18:
+        raise ValueError("Unexpected split")
+    hashes = {"manifest.json": digest(root / "manifest.json")}
+    for m in meetings:
+        transcript = root / m["transcript"]
+        annotation = root / m["annotation"]
+        source = transcript.read_text(encoding="utf-8")
+        ann = read(annotation)
+        if ann["id"] != m["id"] or ann["split"] != m["split"]:
+            raise ValueError("Annotation identity mismatch")
+        for kind in (*KINDS, "task_events"):
+            for item in ann[kind]:
+                a,b = item["start_char"], item["end_char"]
+                if not 0 <= a < b <= len(source) or source[a:b] != item["evidence"]:
+                    raise ValueError(f"Invalid evidence: {m['id']}/{kind}")
+        for path in (transcript, annotation):
+            hashes[str(path.relative_to(root))] = digest(path)
+    for name in manifest["supporting_files"]:
+        hashes[name] = digest(root / name)
+    return manifest, hashes
+
+def checked(root, split):
+    manifest, hashes = validate(root)
+    if split == "heldout_draft":
+        frozen = read(root / "frozen_review.json")
+        if hashes != frozen["hashes"] or not frozen["reviewer"].strip() or not frozen["notes"].strip():
+            raise ValueError("Dataset changed or review incomplete")
+    return manifest, hashes
+
+def predict(args):
+    manifest, hashes = checked(args.dataset, args.split)
+    args.output.mkdir(parents=True, exist_ok=False)
+    write(args.output / "run_info.json", {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "git_commit": subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+        "platform": platform.platform(), "python": platform.python_version(),
+        "split": args.split, "model": args.model, "endpoint": args.url,
+        "embedding_url": args.embedding_url, "embedding_model": args.embedding_model,
+        "hashes": hashes})
+    predictions, references, details = [], [], []
+    for m in manifest["meetings"]:
+        if m["split"] != args.split:
+            continue
+        transcript = (args.dataset / m["transcript"]).read_text(encoding="utf-8")
+        started = perf_counter()
+        try:
+            result = extract_meeting(transcript, args.url, args.model)
+            pred = {"id":m["id"], **result["verified"], "schema_valid":result["schema_valid"]}
+            detail = {"id":m["id"], "result":result}
+        except Exception as exc:
+            pred = {"id":m["id"], **{k:[] for k in KINDS}, "schema_valid":False}
+            detail = {"id":m["id"], "error":str(exc)}
+        detail.update(seconds=perf_counter()-started, characters=len(transcript))
+        predictions.append(pred)
+        details.append(detail)
+        # Labels are read only after prediction; never included in prompts.
+        references.append({**read(args.dataset / m["annotation"]), "transcript":transcript})
+        write(args.output / (m["id"] + ".json"), detail)
+        print(m["id"], round(detail["seconds"],2), "ERROR" if "error" in detail else "OK", flush=True)
+    write(args.output / "predictions.json", predictions)
+    write(args.output / "references.json", references)
+    report = evaluate(references,predictions)
+    report["failed_meetings"] = sum("error" in d for d in details)
+    report["latency"] = {label:{"n":len(values),"mean_seconds":mean(values) if values else None}
+        for label,values in (("short",[d["seconds"] for d in details if d["characters"]<=24000]),
+                             ("long",[d["seconds"] for d in details if d["characters"]>24000]))}
+    write(args.output / "extraction_metrics.json",report)
+    write(args.output / "semantic_review_template.json",{"cases":[{"id":p["id"],"matches":{k:None for k in KINDS}} for p in predictions]})
+    print(json.dumps(report,indent=2))
+
+def rag(args):
+    manifest, hashes = checked(args.dataset, args.split)
+    # Longitudinal retrieval uses the full frozen corpus, including earlier context.
+    args.output.mkdir(parents=True,exist_ok=False)
+    write(args.output/"run_info.json",{"hashes":hashes,"scope":"full longitudinal corpus","split_gate":args.split,
+        "model":args.model,"url":args.url,"embedding_url":args.embedding_url,"embedding_model":args.embedding_model,
+        "git_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()})
+    questions = read(args.dataset/"historical_questions.json")
+    rows=[]
+    with tempfile.TemporaryDirectory() as directory:
+        db=initialize_database(Path(directory)/"benchmark.sqlite")
+        ids={}
+        for m in manifest["meetings"]:
+            ids[m["id"]],_=import_meeting(db,SimpleNamespace(source_filename=m["id"]+".txt",source_type="txt",
+                transcript_text=(args.dataset/m["transcript"]).read_text(encoding="utf-8")))
+        modes=[("lexical","")]
+        if args.embedding_url:
+            modes.append(("dense",args.embedding_url))
+        for mode,endpoint in modes:
+            for q in questions:
+                row={"id":q["id"],"mode":mode,"question":q["question"]}
+                try:
+                    result=answer_history(db,q["question"],args.url,args.model,embedding_url=endpoint,
+                        embedding_model=args.embedding_model,limit=args.k)
+                    row.update(result)
+                    relevant=q["relevant"]
+                    row["recall_at_k"]=sum(any(s["meeting_id"]==ids[mid] and quote in s["content"] for s in result["sources"]) for mid,quote in relevant)/len(relevant) if relevant else None
+                    row["citation_checks"]=[get_meeting(db,e["meeting_id"])["transcript_text"][e["start_char"]:e["end_char"]]==e["quote"] for e in result["excerpts"]]
+                    row["abstained"]=result["answer"]==NO_ANSWER
+                except Exception as exc:
+                    row["error"]=str(exc)
+                row["expected"]=q["expected"]
+                rows.append(row)
+                write(args.output/f"{mode}_{q['id']}.json",row)
+                print(mode,q["id"],"ERROR" if "error" in row else "OK",flush=True)
+    write(args.output/"predictions.json",rows)
+    summary={}
+    for mode,_ in modes:
+        selected=[r for r in rows if r["mode"]==mode]
+        checks=[v for r in selected for v in r.get("citation_checks",[])]
+        summary[mode]={"questions":len(selected),"errors":sum("error" in r for r in selected),
+            "citations_valid":sum(checks),"citations_total":len(checks),
+            "answer_correctness":"Pending manual adjudication"}
+        for key in ("recall_at_k","retrieval_seconds","inference_seconds"):
+            values=[r[key] for r in selected if r.get(key) is not None]
+            summary[mode][key]={"n":len(values),"mean":mean(values) if values else None}
+    write(args.output/"metrics.json",summary)
+    print(json.dumps(summary,indent=2))
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    sub=parser.add_subparsers(dest="command",required=True)
+    for name in ("validate","freeze","extract","rag"):
+        p=sub.add_parser(name)
+        p.add_argument("dataset",type=Path)
+        if name=="freeze":
+            p.add_argument("--reviewer",required=True)
+            p.add_argument("--notes",required=True)
+        if name in ("extract","rag"):
+            p.add_argument("output",type=Path)
+            p.add_argument("--split",choices=("development","heldout_draft"),required=True)
+            p.add_argument("--url",default=llm_url())
+            p.add_argument("--model",default=llm_model())
+            p.add_argument("--embedding-url",default="")
+            p.add_argument("--embedding-model",default="")
+            p.add_argument("--k",type=int,choices=range(1,11),default=5)
+    p=sub.add_parser("score")
+    p.add_argument("output",type=Path)
+    p.add_argument("review",type=Path)
+    args=parser.parse_args()
+    if args.command in ("validate","freeze"):
+        manifest,hashes=validate(args.dataset)
+        if args.command=="freeze":
+            if not args.reviewer.strip() or not args.notes.strip():
+                parser.error("Reviewer and review notes required")
+            write(args.dataset/"frozen_review.json",{"reviewer":args.reviewer,"notes":args.notes,
+                "reviewed_at":datetime.now(timezone.utc).isoformat(),"hashes":hashes})
+        print(json.dumps(manifest["summary"],indent=2))
+        print("Evidence offsets validated; semantic review is a separate human responsibility.")
+    elif args.command=="extract":
+        predict(args)
+    elif args.command=="rag":
+        if args.split!="heldout_draft":
+            parser.error("Full-corpus RAG requires reviewed frozen dataset")
+        rag(args)
+    else:
+        result=evaluate_semantic(read(args.output/"references.json"),read(args.output/"predictions.json"),read(args.review))
+        write(args.output/"semantic_metrics.json",result)
+        print(json.dumps(result,indent=2))
+
+if __name__=="__main__":
+    main()
