@@ -13,7 +13,7 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 - **Week 5 implementation:** Initial implementation merged in PR #3 on November 28. Final extraction corrections and benchmark accepted December 2 in PR #5.
 - **Week 5 acceptance:** Final synthetic benchmark passed (student-confirmed semantic F1 1.000); 68 tests passed on the integrated Week 6 branch. The student confirmed all Week 5 desktop acceptance checks on December 2.
 - **Week 6:** Historical search/RAG merged into main; comprehensive live evaluation remains pending.
-- **Week 7:** Lifecycle and desktop tracking implemented on the feature branch; runtime acceptance and regression execution pending.
+- **Week 7:** Primary implementation complete; 75 tests passed before the final shutdown correction. Full evaluation deferred to Week 8.
 
 ## Set up and run on macOS
 
@@ -125,7 +125,7 @@ python -m meeting_to_action.evaluation \
 
 PR #3 merged the initial Week 5 implementation. Final corrections are accepted in PR #5. Week 6 has been merged; live evaluation remains pending. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
 
-Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 7 implementation is on the lifecycle branch; Week 8 remains planned.
+Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 7 implementation approved for integration via PR #6; Week 8 is dedicated to comprehensive evaluation.
 
 ## Privacy and limitations
 
@@ -151,4 +151,4 @@ See [Week 6 implementation and evaluation](docs/week6.md). The separate syntheti
 
 ## Week 7 lifecycle
 
-The GUI starts the saved local model by default. Set `MEETING_TO_ACTION_AUTO_START_LLAMA=0` for offline startup. Configuration provides start, stop and restart controls. The shutdown grace period is five seconds before forced termination of the owned process. Exact unique commitment matches retain their IDs and status history on reprocessing; conflicting tracked commitments cause the replacement to be refused rather than lose history. See [Week 7 implementation and acceptance checklist](docs/week7.md) and [Week 8 test plan](docs/week8-test-plan.md). No new test results are claimed until executed.
+The GUI starts the saved local model by default. Set `MEETING_TO_ACTION_AUTO_START_LLAMA=0` for offline startup. Configuration provides start, stop and restart controls. The shutdown grace period is five seconds before forced termination of the owned process. Exact unique commitment matches retain their IDs and status history on reprocessing; conflicting tracked commitments cause the replacement to be refused rather than lose history. See [Week 7 implementation and acceptance checklist](docs/week7.md) and [Week 8 test plan](docs/week8-test-plan.md). On December 5, 2026, local compilation succeeded and 75 tests passed in 1.22 seconds before the final shutdown fix. Socket reuse and modal dismissal were corrected; the student reported clean shutdown with a briefly visible notification. Post-fix regression and comprehensive acceptance are deferred to Week 8. See [progress report](docs/week7-progress-report.md) and [discussion](docs/week7-discussion.md).
