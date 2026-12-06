@@ -1,7 +1,7 @@
 """SQLite database schema and health checks for the local capstone application.
 
 No database records are uploaded or synced externally.
-Schema version 1 is additive; existing databases are never deleted or reset.
+Schema migrations preserve existing records.
 """
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -165,6 +165,72 @@ def initialize_database(path: str | Path) -> Path:
             except Exception:
                 conn.rollback()
                 raise
+        if version < 3:
+            # Rebuild constrained tables in one transaction; preserve all IDs and
+            # dependent evidence. SQLite cannot alter an existing CHECK constraint.
+            conn.execute("PRAGMA foreign_keys = OFF")
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("""CREATE TABLE projects (
+                    id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE,
+                    description TEXT NOT NULL DEFAULT '')""")
+                conn.execute("""CREATE TABLE sprints (
+                    id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+                    name TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL,
+                    goal TEXT NOT NULL DEFAULT '', CHECK(start_date <= end_date),
+                    UNIQUE(project_id,name), UNIQUE(id,project_id))""")
+                conn.execute("""CREATE TABLE action_items_v3 (
+                    id TEXT PRIMARY KEY,
+                    meeting_id TEXT REFERENCES meetings(id) ON DELETE SET NULL,
+                    description TEXT NOT NULL,
+                    owner TEXT, due_date TEXT,
+                    status TEXT NOT NULL DEFAULT 'open'
+                        CHECK(status IN ('open','in_progress','blocked','completed')),
+                    completed_at TEXT,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    origin TEXT NOT NULL DEFAULT 'extracted' CHECK(origin IN ('manual','extracted')),
+                    parent_id TEXT REFERENCES action_items(id) ON DELETE RESTRICT,
+                    project_id TEXT REFERENCES projects(id),
+                    sprint_id TEXT,
+                    FOREIGN KEY(sprint_id,project_id) REFERENCES sprints(id,project_id),
+                    CHECK(sprint_id IS NULL OR project_id IS NOT NULL),
+                    CHECK(parent_id IS NULL OR parent_id != id),
+                    CHECK((status='completed' AND completed_at IS NOT NULL)
+                       OR (status!='completed' AND completed_at IS NULL)))""")
+                conn.execute("""INSERT INTO action_items_v3
+                    (id,meeting_id,description,owner,due_date,status,completed_at,created_at,updated_at)
+                    SELECT id,meeting_id,description,owner,due_date,status,completed_at,created_at,updated_at
+                    FROM action_items""")
+                conn.execute("""CREATE TABLE action_status_events_v3 (
+                    id TEXT PRIMARY KEY, action_id TEXT NOT NULL REFERENCES action_items(id) ON DELETE CASCADE,
+                    old_status TEXT CHECK(old_status IN ('open','in_progress','blocked','completed')),
+                    new_status TEXT NOT NULL CHECK(new_status IN ('open','in_progress','blocked','completed')),
+                    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, note TEXT)""")
+                conn.execute("INSERT INTO action_status_events_v3 SELECT * FROM action_status_events")
+                conn.execute("DROP TABLE action_status_events")
+                conn.execute("DROP TABLE action_items")
+                conn.execute("ALTER TABLE action_items_v3 RENAME TO action_items")
+                conn.execute("ALTER TABLE action_status_events_v3 RENAME TO action_status_events")
+                for statement in (
+                    "CREATE INDEX idx_actions_meeting ON action_items(meeting_id)",
+                    "CREATE INDEX idx_actions_status ON action_items(status)",
+                    "CREATE INDEX idx_actions_parent ON action_items(parent_id)",
+                    "CREATE INDEX idx_action_events_action ON action_status_events(action_id)",
+                    """CREATE TABLE action_progress_notes (
+                        id TEXT PRIMARY KEY, action_id TEXT NOT NULL REFERENCES action_items(id) ON DELETE CASCADE,
+                        note TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+                ):
+                    conn.execute(statement)
+                if conn.execute("PRAGMA foreign_key_check").fetchone():
+                    raise RuntimeError("Migration failed foreign-key validation")
+                conn.execute("PRAGMA user_version = 3")
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.execute("PRAGMA foreign_keys = ON")
         missing = set(table_names()) - set(
             row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -181,6 +247,7 @@ def table_names() -> tuple[str, ...]:
         "meetings", "decisions", "action_items", "action_status_events",
         "blockers", "open_questions", "evidence_spans",
         "transcript_chunks", "chunk_embeddings", "app_health", "meeting_processing",
+        "projects", "sprints", "action_progress_notes",
     )
 
 
@@ -319,7 +386,7 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
         old = {}
         for row in conn.execute("""SELECT a.id,a.description,a.owner,a.due_date,
                    e.quotation,e.start_char,e.end_char FROM action_items a
-                   LEFT JOIN evidence_spans e ON e.action_id=a.id WHERE a.meeting_id=?""",
+                   LEFT JOIN evidence_spans e ON e.action_id=a.id WHERE a.meeting_id=? AND a.origin='extracted'""",
                    (meeting_id,)):
             old.setdefault(key(*row[1:]), []).append(row[0])
         incoming = Counter(key(i["description"], i["owner"], i["due_date"],
@@ -332,9 +399,9 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
         for ids in old.values():
             for action_id in ids:
                 if action_id not in keep and conn.execute(
-                    "SELECT 1 FROM action_items WHERE id=? AND (status='completed' OR EXISTS "
+                    "SELECT 1 FROM action_items WHERE id=? AND (status!='open' OR project_id IS NOT NULL OR sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM action_items WHERE parent_id=?) OR EXISTS (SELECT 1 FROM action_progress_notes WHERE action_id=?) OR EXISTS "
                     "(SELECT 1 FROM action_status_events WHERE action_id=?))",
-                    (action_id, action_id)).fetchone():
+                    (action_id, action_id, action_id, action_id)).fetchone():
                     raise ValueError("Reprocessing would replace a tracked commitment; previous extraction preserved.")
         conn.execute("DELETE FROM evidence_spans WHERE meeting_id=?", (meeting_id,))
         for _, table, _, _ in mapping:
@@ -389,8 +456,8 @@ def list_action_items(path: str | Path) -> list[dict]:
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute(
             """SELECT a.id, a.meeting_id, a.description, a.owner, a.due_date,
-                      a.status, a.completed_at, m.source_filename, e.quotation, e.start_char, e.end_char
-               FROM action_items a JOIN meetings m ON m.id=a.meeting_id
+                      a.status, a.completed_at, a.origin, a.parent_id, a.project_id, a.sprint_id, m.source_filename, e.quotation, e.start_char, e.end_char
+               FROM action_items a LEFT JOIN meetings m ON m.id=a.meeting_id
                LEFT JOIN evidence_spans e ON e.action_id=a.id
                ORDER BY a.created_at DESC"""
         )]
@@ -413,9 +480,9 @@ def get_extraction(path: str | Path, meeting_id: str) -> dict:
         return data
 
 
-def change_action_status(path, action_id, status, note=None):
+def change_action_status(path, action_id, status, note=None, *, override=False):
     """Atomically change status and append an audit event; repeated requests are no-ops."""
-    if status not in {"open", "completed"}:
+    if status not in {"open", "in_progress", "blocked", "completed"}:
         raise ValueError("Invalid action status")
     with _connection(path) as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -424,6 +491,10 @@ def change_action_status(path, action_id, status, note=None):
             raise KeyError(action_id)
         if row[0] == status:
             return False
+        if status == 'completed' and not override and conn.execute(
+            "SELECT 1 FROM action_items WHERE parent_id=? AND status!='completed'", (action_id,)
+        ).fetchone():
+            raise ValueError('Incomplete subtasks; explicit override required')
         conn.execute("""UPDATE action_items SET status=?, updated_at=CURRENT_TIMESTAMP,
                      completed_at=CASE WHEN ?='completed' THEN CURRENT_TIMESTAMP ELSE NULL END
                      WHERE id=?""", (status, status, action_id))
