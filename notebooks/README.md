@@ -43,7 +43,7 @@ Week 5 now imports TXT/DOCX/text PDF, extracts with local Qwen3.5-4B, verifies e
 | First classification refinement | 5 | 0 | 2 | **0.833** |
 | WK5-04-focused refinement | 4 | 0 | 3 | **0.727** |
 
-WK5-04's budget approval and Chris's next-week review were recovered in the latest run; WK5-02's open request and WK5-03's blocker/open ownership question were omitted. The non-monotonic result means the current prompt is **not yet validated for acceptance**.
+WK5-04's budget approval and Chris's next-week review were recovered in that run; WK5-02's open request and WK5-03's blocker/open ownership question were omitted. The non-monotonic result means that intermediate prompt was not accepted. Later deterministic corrections achieved semantic F1 1.000 on the reused development set, as documented in the root README.
 
 Run the current experiment from the repository root with a local 4B server:
 
@@ -54,3 +54,5 @@ python scripts/run_week5_evaluation.py
 Each invocation creates an ignored, uniquely named results directory. The initial model predictions and manual mapping are retained at `data/week5_baseline_predictions.json` and `data/week5_baseline_adjudication.json`. New predictions require **new** independent human adjudication before reporting semantic F1.
 
 The same four synthetic meetings were used repeatedly for prompt iterations; they are not an independent held-out test set. Results cannot establish production reliability or broad generalization. See [Week 5 evaluation notes](../docs/week5.md).
+
+Week 7 focuses on desktop implementation, not new notebook experiments. Expanded evaluation is reserved for Week 8.
