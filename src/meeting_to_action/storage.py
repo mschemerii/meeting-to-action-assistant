@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -226,11 +226,31 @@ def initialize_database(path: str | Path) -> Path:
                     raise RuntimeError("Migration failed foreign-key validation")
                 conn.execute("PRAGMA user_version = 3")
                 conn.commit()
+                version = 3
             except Exception:
                 conn.rollback()
                 raise
             finally:
                 conn.execute("PRAGMA foreign_keys = ON")
+        if version < 4:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("""ALTER TABLE action_progress_notes ADD COLUMN kind TEXT
+                    NOT NULL DEFAULT 'progress' CHECK(kind IN ('progress','plan'))""")
+                conn.execute("""CREATE TABLE action_assignment_events (
+                    id TEXT PRIMARY KEY,
+                    action_id TEXT NOT NULL REFERENCES action_items(id) ON DELETE CASCADE,
+                    old_project_id TEXT REFERENCES projects(id),
+                    old_sprint_id TEXT REFERENCES sprints(id),
+                    new_project_id TEXT REFERENCES projects(id),
+                    new_sprint_id TEXT REFERENCES sprints(id),
+                    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+                conn.execute("CREATE INDEX idx_assignment_events_action ON action_assignment_events(action_id)")
+                conn.execute("PRAGMA user_version = 4")
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         missing = set(table_names()) - set(
             row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -247,7 +267,7 @@ def table_names() -> tuple[str, ...]:
         "meetings", "decisions", "action_items", "action_status_events",
         "blockers", "open_questions", "evidence_spans",
         "transcript_chunks", "chunk_embeddings", "app_health", "meeting_processing",
-        "projects", "sprints", "action_progress_notes",
+        "projects", "sprints", "action_progress_notes", "action_assignment_events",
     )
 
 
@@ -313,6 +333,16 @@ def _connection(path: str | Path):
 def import_meeting(path: str | Path, transcript) -> tuple[str, bool]:
     """Insert meeting or return its existing ID if identical content was imported."""
     digest = hashlib.sha256(transcript.transcript_text.encode("utf-8")).hexdigest()
+    # Only read a clearly labeled, valid ISO date from the transcript header.
+    import re
+    from datetime import date
+    meeting_date = None
+    match = re.search(r"(?im)^(?:Meeting date|Date):[ \t]*(\d{4}-\d{2}-\d{2})[ \t]*$", transcript.transcript_text[:1500])
+    if match:
+        try:
+            meeting_date = date.fromisoformat(match.group(1)).isoformat()
+        except ValueError:
+            pass
     with _connection(path) as conn:
         existing = conn.execute(
             "SELECT id FROM meetings WHERE content_sha256 = ? LIMIT 1", (digest,)
@@ -322,10 +352,10 @@ def import_meeting(path: str | Path, transcript) -> tuple[str, bool]:
         meeting_id = str(uuid4())
         conn.execute(
             """INSERT INTO meetings
-            (id, title, source_filename, source_type, transcript_text, content_sha256)
-            VALUES (?, ?, ?, ?, ?, ?)""",
+            (id, title, source_filename, source_type, transcript_text, content_sha256, meeting_date)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (meeting_id, transcript.source_filename, transcript.source_filename,
-             transcript.source_type, transcript.transcript_text, digest)
+             transcript.source_type, transcript.transcript_text, digest, meeting_date)
         )
         conn.execute(
             "INSERT INTO meeting_processing (meeting_id, status) VALUES (?, 'imported')",
@@ -399,9 +429,9 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
         for ids in old.values():
             for action_id in ids:
                 if action_id not in keep and conn.execute(
-                    "SELECT 1 FROM action_items WHERE id=? AND (status!='open' OR project_id IS NOT NULL OR sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM action_items WHERE parent_id=?) OR EXISTS (SELECT 1 FROM action_progress_notes WHERE action_id=?) OR EXISTS "
+                    "SELECT 1 FROM action_items WHERE id=? AND (status!='open' OR project_id IS NOT NULL OR sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM action_items WHERE parent_id=?) OR EXISTS (SELECT 1 FROM action_progress_notes WHERE action_id=?) OR EXISTS (SELECT 1 FROM action_assignment_events WHERE action_id=?) OR EXISTS "
                     "(SELECT 1 FROM action_status_events WHERE action_id=?))",
-                    (action_id, action_id, action_id, action_id)).fetchone():
+                    (action_id, action_id, action_id, action_id, action_id)).fetchone():
                     raise ValueError("Reprocessing would replace a tracked commitment; previous extraction preserved.")
         conn.execute("DELETE FROM evidence_spans WHERE meeting_id=?", (meeting_id,))
         for _, table, _, _ in mapping:
@@ -491,10 +521,18 @@ def change_action_status(path, action_id, status, note=None, *, override=False):
             raise KeyError(action_id)
         if row[0] == status:
             return False
-        if status == 'completed' and not override and conn.execute(
+        incomplete = status == 'completed' and conn.execute(
             "SELECT 1 FROM action_items WHERE parent_id=? AND status!='completed'", (action_id,)
-        ).fetchone():
-            raise ValueError('Incomplete subtasks; explicit override required')
+        ).fetchone()
+        parent_complete = status != 'completed' and conn.execute(
+            """SELECT 1 FROM action_items child JOIN action_items parent ON parent.id=child.parent_id
+               WHERE child.id=? AND parent.status='completed'""",(action_id,)
+        ).fetchone()
+        if incomplete or parent_complete:
+            reason = "Incomplete subtasks" if incomplete else "Parent task is completed"
+            if not override:
+                raise ValueError(reason + "; explicit override required")
+            note = f"Override: {reason}" + (f" | {note}" if note else "")
         conn.execute("""UPDATE action_items SET status=?, updated_at=CURRENT_TIMESTAMP,
                      completed_at=CASE WHEN ?='completed' THEN CURRENT_TIMESTAMP ELSE NULL END
                      WHERE id=?""", (status, status, action_id))
