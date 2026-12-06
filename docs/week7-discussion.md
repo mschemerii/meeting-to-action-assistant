@@ -1,11 +1,17 @@
-# Week 7 Discussion — Managing Application State
+# Week 7 Discussion — Managing Application State in an AI-Powered Application
 
-One of the challenges I encountered this week was managing the lifecycle of the local language model used by my Meeting-to-Action Assistant. Until this point, much of my attention had been on extraction accuracy and evidence validation. As I moved closer to completing the application, I realized that managing the state of the application itself was equally important.
+One of the challenges I encountered this week was managing the lifecycle of the local language model used by my Meeting-to-Action Assistant. Until this point, much of my attention had been on extraction accuracy and evidence validation. As I approached the completion of the application, I realized that managing application state was equally important.
 
-For example, the application needs to know when llama-server has finished loading before allowing the user to process a transcript. It also needs to shut down the server cleanly without interfering with unrelated processes. During initial testing, I encountered an address-in-use error even though a subsequent check showed no active listener. I revised the socket reuse and shutdown notification handling rather than introducing another service or framework.
+I used PySide6's QProcess, signals, and timers to manage the startup and shutdown of llama-server without blocking the desktop interface. During initial testing, I encountered a port availability error even though no active server was running when I checked. I revised the socket reuse and shutdown notification handling to address these issues.
 
-The same concern applies to action items. If a user completes an action and later reprocesses the meeting, the application should not automatically discard that status or transfer it to a different commitment. I chose to preserve status only when the extracted commitment has a unique exact match, rejecting ambiguous replacements involving tracked actions.
+Another challenge involved preserving action-item status when a meeting is reprocessed. Rather than allowing the model to overwrite previously completed actions, I implemented a conservative matching strategy that preserves existing records when a unique, exact match is identified.
 
-My initial regression run passed all 75 tests. However, that does not establish that every desktop workflow or model response is reliable, especially after the final shutdown correction. I have reserved comprehensive evaluation for Week 8.
+My initial regression testing resulted in 75 passing tests. Comprehensive testing of the final implementation will take place next week.
 
-This experience reinforced that a useful AI application depends on more than model accuracy. Persistent state, predictable failure handling, and evidence preservation are necessary to make its outputs useful beyond a single inference request.
+This week's experience reinforced that developing a reliable AI application involves much more than selecting a model and improving prompts. Application responsiveness, persistent state, error handling, and data integrity are equally important considerations.
+
+**Helpful resources:**
+
+- PySide6 QProcess: https://doc.qt.io/qtforpython-6/PySide6/QtCore/QProcess.html
+- Python SQLite: https://docs.python.org/3/library/sqlite3.html
+- llama.cpp: https://github.com/ggml-org/llama.cpp
