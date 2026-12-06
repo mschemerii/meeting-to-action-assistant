@@ -1,5 +1,6 @@
 """Local task management on the version 3 schema."""
 from datetime import date
+import sqlite3
 from uuid import uuid4
 from meeting_to_action.storage import _connection
 
@@ -37,6 +38,8 @@ def create_task(path, description, owner=None, due_date=None, *, parent_id=None,
         conn.execute("""INSERT INTO action_items(id,description,owner,due_date,origin,parent_id,project_id,sprint_id)
                      VALUES (?,?,?,?,'manual',?,?,?)""",
                      (ident,description.strip(),owner or None,_date(due_date),parent_id,project_id,sprint_id))
+        if project_id or sprint_id:
+            _assignment_event(conn, ident, None, None, project_id, sprint_id)
     return ident
 
 def edit_task(path, task_id, description, owner=None, due_date=None):
@@ -49,28 +52,40 @@ def edit_task(path, task_id, description, owner=None, due_date=None):
         if cursor.rowcount != 1:
             raise ValueError("Only manual tasks can be edited")
 
+def _assignment_event(conn, task_id, old_project, old_sprint, project_id, sprint_id):
+    conn.execute("""INSERT INTO action_assignment_events
+                 (id,action_id,old_project_id,old_sprint_id,new_project_id,new_sprint_id)
+                 VALUES (?,?,?,?,?,?)""",
+                 (str(uuid4()),task_id,old_project,old_sprint,project_id,sprint_id))
+
 def assign_task(path, task_id, project_id=None, sprint_id=None):
     with _connection(path) as conn:
-        cursor = conn.execute("UPDATE action_items SET project_id=?,sprint_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
-                              (project_id,sprint_id,task_id))
-        if cursor.rowcount != 1:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT project_id,sprint_id FROM action_items WHERE id=?", (task_id,)).fetchone()
+        if row is None:
             raise KeyError(task_id)
+        if row == (project_id,sprint_id):
+            return False
+        conn.execute("UPDATE action_items SET project_id=?,sprint_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                     (project_id,sprint_id,task_id))
+        _assignment_event(conn,task_id,*row,project_id,sprint_id)
+        return True
 
-def add_progress(path, task_id, note):
-    if not note.strip():
-        raise ValueError("Progress note required")
+def add_progress(path, task_id, note, *, kind="progress"):
+    if not note.strip() or kind not in {"progress","plan"}:
+        raise ValueError("A nonempty progress or next-step note is required")
     with _connection(path) as conn:
-        conn.execute("INSERT INTO action_progress_notes(id,action_id,note) VALUES (?,?,?)",
-                     (str(uuid4()),task_id,note.strip()))
+        conn.execute("INSERT INTO action_progress_notes(id,action_id,note,kind) VALUES (?,?,?,?)",
+                     (str(uuid4()),task_id,note.strip(),kind))
 
 def progress_notes(path, task_id):
     with _connection(path) as conn:
-        conn.row_factory = __import__('sqlite3').Row
+        conn.row_factory = sqlite3.Row
         return [dict(r) for r in conn.execute("SELECT * FROM action_progress_notes WHERE action_id=? ORDER BY created_at,rowid",(task_id,))]
 
 def organization(path):
     with _connection(path) as conn:
-        conn.row_factory = __import__('sqlite3').Row
+        conn.row_factory = sqlite3.Row
         return {table: [dict(r) for r in conn.execute("SELECT * FROM "+table+" ORDER BY name")]
                 for table in ("projects","sprints")}
 
@@ -88,6 +103,7 @@ def deletion_impact(path, meeting_id):
         counts["chunk_embeddings"] = conn.execute("SELECT COUNT(*) FROM chunk_embeddings WHERE chunk_id IN (SELECT id FROM transcript_chunks WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         counts["status_history_preserved"] = conn.execute("SELECT COUNT(*) FROM action_status_events WHERE action_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         counts["subtasks_preserved"] = conn.execute("SELECT COUNT(*) FROM action_items WHERE parent_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
+        counts["progress_notes_preserved"] = conn.execute("SELECT COUNT(*) FROM action_progress_notes WHERE action_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         return counts
 
 def delete_meeting(path, meeting_id, *, confirmed=False):
