@@ -135,7 +135,18 @@ def report(path, start, end, *, owner=None, project_id=None, sprint_id=None):
         return {status:counter[status] for status in STATUSES}
     totals,subtotals=counts(False),counts(True)
     count=sum(totals.values())
-    return {"start":first,"end":last,"tasks":rows,"counts":totals,"subtask_counts":subtotals,
+    sprint_progress=[]
+    for ident,sprint_record in sprints.items():
+        if project_id and sprint_record["project_id"]!=project_id or sprint_id and ident!=sprint_id:
+            continue
+        members=[t for t in rows if t["sprint_as_of"]==ident]
+        parents=[t for t in members if not t["parent_id"]]
+        children=[t for t in members if t["parent_id"]]
+        sprint_progress.append({"name":sprint_record["name"],"project":projects[sprint_record["project_id"]]["name"],
+                                "completed":sum(t["status_as_of"]=="completed" for t in parents),
+                                "total":len(parents),"subtasks_completed":sum(t["status_as_of"]=="completed" for t in children),
+                                "subtasks_total":len(children)})
+    return {"start":first,"end":last,"tasks":rows,"counts":totals,"subtask_counts":subtotals,"sprint_progress":sprint_progress,
             "completion_percent":100*totals["completed"]/count if count else 0,
             "sprint":sprints.get(sprint_id),"project":projects.get(project_id),"owner":owner,
             "meeting_blockers":meeting_blockers,
@@ -193,7 +204,8 @@ def dashboard(path, *, as_of=None):
     return {"counts":result["counts"],"subtask_counts":result["subtask_counts"],
             "overdue":sum(t["overdue"] for t in result["tasks"]),
             "unassigned_owner":result["unassigned_owner"],"unassigned_project":result["unassigned_project"],
-            "unassigned_sprint":result["unassigned_sprint"],"completion_percent":result["completion_percent"]}
+            "unassigned_sprint":result["unassigned_sprint"],"completion_percent":result["completion_percent"],
+            "sprint_progress":result["sprint_progress"]}
 
 def tasks_csv(rows):
     out=io.StringIO(newline="")
@@ -203,3 +215,25 @@ def tasks_csv(rows):
     for row in rows:
         writer.writerow({k: ("'"+v if isinstance(v,str) and v.lstrip().startswith(("=","+","-","@","\t","\r")) else v) for k,v in row.items()})
     return out.getvalue()
+
+def operational_brief(path, meeting_id):
+    """Export only persisted records and their source evidence."""
+    from meeting_to_action.storage import get_meeting, get_extraction
+    meeting=get_meeting(path,meeting_id)
+    data=get_extraction(path,meeting_id)
+    lines=["# Operational brief",meeting["title"],f"Meeting date: {meeting['meeting_date'] or 'Not recorded'}",""]
+    for category in ("decisions","action_items","blockers","unresolved_questions"):
+        lines.append("## "+category.replace("_"," ").title())
+        for item in data[category]:
+            title=item.get("statement") or item.get("description") or item.get("question")
+            detail=""
+            if category=="action_items":
+                detail=f" | Owner: {item['owner'] or 'Unassigned'} | Due: {item['due_date'] or 'Unspecified'} | Status: {item['status']}"
+            lines.append("- "+title+detail)
+            lines.append("  Evidence: "+(item.get("quotation") or "Unavailable"))
+            if item.get("start_char") is not None:
+                lines.append(f"  Source characters {item['start_char']}–{item['end_char']}")
+        if not data[category]:
+            lines.append("- None recorded")
+        lines.append("")
+    return "\n".join(lines)+"\n"
