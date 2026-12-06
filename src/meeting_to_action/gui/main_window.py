@@ -49,6 +49,15 @@ class OperationThread(QThread):
             self.result_ready.emit(None, str(error))
 
 
+class LifecycleProgress(QDialog):
+    """Only the lifecycle controller may dismiss this notification."""
+    def reject(self):
+        pass
+
+    def closeEvent(self, event):
+        event.ignore()
+
+
 class MainWindow(QMainWindow):
     """A small, usable local desktop foundation."""
 
@@ -505,11 +514,10 @@ class MainWindow(QMainWindow):
 
     def _show_progress(self, title, message):
         self._hide_progress()
-        dialog = QDialog(self)
+        dialog = LifecycleProgress(self)
         dialog.setWindowTitle(title)
         dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
         dialog.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.CustomizeWindowHint | Qt.WindowType.WindowTitleHint)
-        dialog.reject = lambda: None
         layout = QVBoxLayout(dialog)
         self._progress_label = QLabel(message)
         self._progress_label.setWordWrap(True)
@@ -540,6 +548,9 @@ class MainWindow(QMainWindow):
                 raise ValueError("Managed server requires IPv4 localhost.")
             port = parts.port
             with socket.socket() as probe:
+                # Allow rebinding after a previous connection enters TIME_WAIT.
+                # An active listening socket still prevents this bind.
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 probe.bind(("127.0.0.1", port))
             model = Path(self.model_path_input.text()).expanduser()
         except (ValueError, OSError) as error:
@@ -640,8 +651,8 @@ class MainWindow(QMainWindow):
                             f"Model: {self._loaded_name}\nWaiting for server termination…")
         self.start_llama_button.setEnabled(False)
         self.stop_llama_button.setEnabled(False)
-        self.llama_process.terminate()
         self._kill_timer.start(5000)
+        self.llama_process.terminate()
 
     def _force_stop(self):
         if self._stopping and self.llama_process.state() != QProcess.ProcessState.NotRunning:
@@ -662,9 +673,14 @@ class MainWindow(QMainWindow):
         self._kill_timer.stop()
         self._drain_log()
         self._set_ai_ready(False)
-        self._hide_progress()
-        if self._closing and self._workers:
-            self._show_progress("Closing application", "Waiting for active operations to finish…")
+        if self._closing:
+            if self._progress is not None:
+                self._progress_label.setText(
+                    f"Model: {self._loaded_name}\nServer terminated. Finishing application shutdown…")
+            elif self._workers:
+                self._show_progress("Closing application", "Waiting for active operations to finish…")
+        else:
+            self._hide_progress()
         self.start_llama_button.setEnabled(not self._closing)
         self.stop_llama_button.setEnabled(False)
         self.runtime_status.setText(f"Managed server exited ({code})")
@@ -679,7 +695,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self._start_llama)
 
     def eventFilter(self, watched, event):
-        if event.type() == QEvent.Type.Quit and not self._allow_close:
+        if watched is QApplication.instance() and event.type() == QEvent.Type.Quit and not self._allow_close:
             self.close()
             return True
         return super().eventFilter(watched, event)
@@ -687,12 +703,12 @@ class MainWindow(QMainWindow):
     def _finish_close(self):
         if not self._closing or self._allow_close or self._workers or self.llama_process.state() != QProcess.ProcessState.NotRunning:
             return
-        self._hide_progress()
         self._allow_close = True
         QTimer.singleShot(0, self.close)
 
     def closeEvent(self, event):
         if self._allow_close:
+            self._hide_progress()
             super().closeEvent(event)
             return
         event.ignore()
