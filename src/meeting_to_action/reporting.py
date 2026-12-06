@@ -221,7 +221,10 @@ def operational_brief(path, meeting_id):
     from meeting_to_action.storage import get_meeting, get_extraction
     meeting=get_meeting(path,meeting_id)
     data=get_extraction(path,meeting_id)
-    lines=["# Operational brief",meeting["title"],f"Meeting date: {meeting['meeting_date'] or 'Not recorded'}",""]
+    lines=["# Operational brief",meeting["title"],f"Meeting date: {meeting['meeting_date'] or 'Not recorded'}",
+           f"Processing status: {meeting['processing_status'] or 'imported'}",""]
+    if meeting.get("processing_notes"):
+        lines.extend(["Processing notes: "+meeting["processing_notes"],""])
     for category in ("decisions","action_items","blockers","unresolved_questions"):
         lines.append("## "+category.replace("_"," ").title())
         for item in data[category]:
