@@ -2,10 +2,10 @@
 
 **Michael Schemer — DSCI 598, Maryville University**
 
-This week I focused on turning the transcript extraction and historical search functions into a more usable desktop application. I added action completion and reopening, status history, optional notes, filters, and evidence navigation. I retained the existing SQLite schema and used conservative matching to protect tracked commitments during reprocessing.
+This week I completed the primary implementation of my Meeting-to-Action Assistant. I added the ability to complete and reopen action items, record notes and completion timestamps, review status history, and filter actions by owner, meeting, deadline, or status. I retained the existing SQLite schema and used conservative matching to protect previously tracked commitments when a meeting is reprocessed.
 
-I also revised the local model startup and shutdown flow to use asynchronous process signals, progress notifications, and graceful termination before a forced stop. These changes are intended to keep the interface responsive and prevent the application from terminating unrelated processes.
+I also revised the managed local llama-server startup and shutdown process. During the initial desktop checks, I encountered an address-in-use error and a shutdown notification that disappeared too early. I corrected the socket reuse and notification handling. Shutdown is now clean in my observed run, although the notification is barely visible because shutdown completes quickly.
 
-The implementation is on the Week 7 feature branch. Targeted storage regression tests and a desktop acceptance checklist have been prepared, but execution and live macOS acceptance remain outstanding. I have not recorded new accuracy scores or claimed comprehensive testing.
+On December 5, Python compilation completed without errors and all 75 automated tests passed in 1.22 seconds. This run preceded the final shutdown correction; it is not a comprehensive evaluation of the final revision. The Week 7 implementation was approved for integration through PR #6.
 
-Week 8 will focus on held-out extraction evaluation, lexical versus embedding retrieval, lifecycle and database tests, desktop acceptance, performance measurements, and final documentation. The submission target is December 13, 2026.
+Week 8 will focus on comprehensive testing, held-out extraction evaluation, lexical versus embedding retrieval, lifecycle and database validation, desktop acceptance, performance measurements, defect correction, and final documentation. The submission target remains December 13, 2026.
