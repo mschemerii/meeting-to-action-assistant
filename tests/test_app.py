@@ -6,13 +6,13 @@ def test_version_is_defined():
     assert __version__ == "0.1.0"
 
 def test_navigation_sections():
-    assert SECTIONS == ("Meetings","Action Items","Search History","Configuration")
+    assert SECTIONS == ("Meetings","Action Items","Search History","Configuration","Reports","Dashboard")
     assert len(DESCRIPTIONS) == len(SECTIONS)
 
 def test_window_navigation(qt_app):
     from meeting_to_action.gui.main_window import MainWindow
     window = MainWindow()
-    assert window.navigation.count() == 4
+    assert window.navigation.count() == 6
     assert window.pages.currentIndex() == 0
     window.navigation.setCurrentRow(3)
     assert window.pages.currentIndex() == 3
