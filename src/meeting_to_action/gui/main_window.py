@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPlainTextEdit, QPushButton,
     QScrollArea, QStackedWidget, QVBoxLayout, QWidget, QDialog, QComboBox, QInputDialog, QApplication,
+    QTreeWidget,
 )
 
 from meeting_to_action.configuration import (
@@ -23,13 +24,17 @@ from meeting_to_action.storage import (
 from meeting_to_action.ingestion import read_transcript
 from meeting_to_action.extraction import extract_meeting
 from meeting_to_action.history import answer_history
+from meeting_to_action.gui.week8 import Week8Mixin
+from meeting_to_action import tasks
 
-SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration")
+SECTIONS = ("Meetings", "Action Items", "Search History", "Configuration", "Reports", "Dashboard")
 DESCRIPTIONS = (
     "Import TXT, DOCX or text-based PDF files, process locally, and inspect evidence.",
     "Review extracted actions and jump to their transcript evidence; track completion and review history.",
     "Search stored transcripts and generate locally grounded answers.",
     "Check local database integrity and verify the LLM answers a real prompt.",
+    "Generate daily, weekly, sprint and custom reports from persisted task records.",
+    "Inspect current task and sprint progress.",
 )
 
 
@@ -58,7 +63,7 @@ class LifecycleProgress(QDialog):
         event.ignore()
 
 
-class MainWindow(QMainWindow):
+class MainWindow(QMainWindow, Week8Mixin):
     """A small, usable local desktop foundation."""
 
     def __init__(self) -> None:
@@ -102,12 +107,14 @@ class MainWindow(QMainWindow):
         self._build_actions_page()
         self._build_search_page()
         self._build_configuration_page()
+        self._build_reports_page()
+        self._build_dashboard_page()
 
         self.navigation.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.navigation.currentRowChanged.connect(self._on_navigation)
         self.navigation.setCurrentRow(0)
         self.setCentralWidget(root)
-        self.statusBar().showMessage("Week 7 — action lifecycle")
+        self.statusBar().showMessage("Week 8 — task management and reporting")
         self._set_ai_ready(False)
         QApplication.instance().installEventFilter(self)
 
@@ -134,7 +141,12 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.import_button)
         controls.addWidget(self.process_button)
         layout.addLayout(controls)
+        self._button_row(layout, (("Copy Brief",lambda: self._export_brief("clipboard")),
+                                  ("Brief Markdown",lambda: self._export_brief("markdown")),
+                                  ("Brief PDF",lambda: self._export_brief("pdf")),
+                                  ("Delete Meeting",self._delete_selected_meeting)))
         self.meeting_status = QLabel("Select a meeting or import a transcript.")
+        self.meeting_status.setWordWrap(True)
         layout.addWidget(self.meeting_status)
         self.meetings_list = QListWidget()
         self.meetings_list.currentItemChanged.connect(self._show_selected_meeting)
@@ -160,7 +172,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.refresh_summary_button)
         filters = QFormLayout()
         self.action_filter = QComboBox()
-        self.action_filter.addItems(["All", "open", "completed"])
+        self.action_filter.addItems(["All", "open", "in_progress", "blocked", "completed"])
         filters.addRow("Status", self.action_filter)
         self.action_fields = {}
         for name in ("description", "owner", "source_filename", "due_date"):
@@ -171,11 +183,13 @@ class MainWindow(QMainWindow):
             field.textChanged.connect(self._refresh_actions)
         self.action_filter.currentTextChanged.connect(self._refresh_actions)
         layout.addLayout(filters)
-        self.actions_list = QListWidget()
+        self.actions_list = QTreeWidget()
+        self.actions_list.setHeaderLabels(["Task / Subtask","Status","Owner","Deadline","Project","Sprint","Origin","Children done"])
+        self.actions_list.setColumnWidth(0,260)
         self.actions_list.itemActivated.connect(self._navigate_to_action)
-        layout.addWidget(self.actions_list)
+        layout.addWidget(self.actions_list,1)
         controls = QHBoxLayout()
-        for label, status in (("Complete", "completed"), ("Reopen", "open")):
+        for label, status in (("Complete", "completed"), ("Reopen / Open", "open"), ("In Progress", "in_progress"), ("Blocked", "blocked")):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, s=status: self._change_action(s))
             controls.addWidget(button)
@@ -183,7 +197,8 @@ class MainWindow(QMainWindow):
         history.clicked.connect(self._show_action_history)
         controls.addWidget(history)
         layout.addLayout(controls)
-        layout.addWidget(QLabel("Double-click an action to inspect its transcript evidence."))
+        self._build_task_management_controls(layout)
+        layout.addWidget(QLabel("Expand parents to see subtasks. Double-click an extracted action to inspect its source evidence."))
         self.pages.addWidget(page)
 
     def _build_search_page(self):
@@ -479,6 +494,10 @@ class MainWindow(QMainWindow):
             self._refresh_actions()
         elif index == 3:
             self._check_local_files()
+        elif index == 4:
+            self._refresh_report_filters()
+        elif index == 5:
+            self._refresh_dashboard()
 
     def _database_initialized(self, path):
         self.database_status.setText(f"Initialized {path}; verifying…")
@@ -827,39 +846,26 @@ class MainWindow(QMainWindow):
                 raise
         def show(result):
             status = "completed" if not result["rejected"] else "partial"
+            self._refresh_meetings(meeting_id)
             self.meeting_status.setText(
                 f"Extraction {status} using {result['model']}; "
                 f"{len(result['rejected'])} unsupported/invalid items."
+                + (f" {result['segments']} segments. Review cross-segment context." if result.get("segments") else "")
             )
-            self._refresh_meetings(meeting_id)
             self._refresh_actions()
         self._run_operation(operation, self.process_button, self.meeting_status, show)
 
-    def _refresh_actions(self):
-        self.actions_list.clear()
+    def _refresh_actions(self, *_):
         try:
-            if not Path(self.database_input.text()).is_file():
-                return
-            for action in list_action_items(self.database_input.text()):
-                if self.action_filter.currentText() not in ("All", action["status"]):
-                    continue
-                if any(field.text().strip().casefold() not in str(action.get(name) or "").casefold()
-                       for name, field in self.action_fields.items()):
-                    continue
-                action["database_path"] = str(Path(self.database_input.text()).expanduser().resolve())
-                label = (f"[{action['status']}] {action['description']} | {action['owner'] or 'Unassigned'} | "
-                         f"{action['due_date'] or 'No due date'}")
-                item = QListWidgetItem(label)
-                item.setData(Qt.ItemDataRole.UserRole, action)
-                self.actions_list.addItem(item)
+            self._refresh_task_tree()
         except Exception as error:
-            self.action_summary.setText("Unable to load actions: " + str(error))
+            self.action_summary.setText("Unable to load actions; initialize/check the schema if needed: " + str(error))
 
     def _selected_action(self):
         item = self.actions_list.currentItem()
         if item is None:
             raise ValueError("Select an action first.")
-        action = item.data(Qt.ItemDataRole.UserRole)
+        action = item.data(0,Qt.ItemDataRole.UserRole)
         if action["database_path"] != str(Path(self.database_input.text()).expanduser().resolve()):
             raise ValueError("Database changed; refresh actions.")
         return action
@@ -868,9 +874,29 @@ class MainWindow(QMainWindow):
         try:
             action = self._selected_action()
             note, accepted = QInputDialog.getText(self, "Change action status", "Optional note:")
-            if accepted:
-                change_action_status(action["database_path"], action["id"], status, note.strip() or None)
-                self._refresh_actions()
+            if not accepted:
+                return
+            path=action["database_path"]
+            try:
+                changed=change_action_status(path,action["id"],status,note.strip() or None)
+            except ValueError as error:
+                if "explicit override required" not in str(error):
+                    raise
+                answer=QMessageBox.question(self,"Confirm completion override",str(error)+". Continue anyway?",
+                           QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+                if answer!=QMessageBox.StandardButton.Yes:
+                    return
+                changed=change_action_status(path,action["id"],status,note.strip() or None,override=True)
+            if changed and status=="completed" and action["parent_id"]:
+                done,total=tasks.child_progress(path,action["parent_id"])
+                parent=next((t for t in list_action_items(path) if t["id"]==action["parent_id"]),None)
+                if total and done==total and parent and parent["status"]!="completed":
+                    answer=QMessageBox.question(self,"All subtasks complete",
+                        "All subtasks are complete. Confirm completion of the parent task?",
+                        QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
+                    if answer==QMessageBox.StandardButton.Yes:
+                        change_action_status(path,parent["id"],"completed","Parent completion explicitly confirmed after subtasks")
+            self._refresh_actions()
         except Exception as error:
             QMessageBox.warning(self, "Action status", str(error))
 
@@ -879,13 +905,18 @@ class MainWindow(QMainWindow):
             action = self._selected_action()
             events = action_history(action["database_path"], action["id"])
             lines = [f"Completed: {action['completed_at'] or 'Not completed'}"]
-            lines.extend(f"{e['changed_at']} UTC: {e['old_status']} → {e['new_status']} | {e['note'] or ''}" for e in events)
-            QMessageBox.information(self, "Action status history", "\n".join(lines))
+            audit=[(e["changed_at"],f"{e['old_status']} → {e['new_status']} | {e['note'] or ''}") for e in events]
+            audit.extend((n["created_at"],f"{n['kind'].title()}: {n['note']}") for n in tasks.progress_notes(action["database_path"],action["id"]))
+            lines.extend(f"{stamp} UTC: {detail}" for stamp,detail in sorted(audit,key=lambda x:x[0]))
+            QMessageBox.information(self, "Action status and progress history", "\n".join(lines))
         except Exception as error:
             QMessageBox.warning(self, "Action history", str(error))
 
-    def _navigate_to_action(self, item):
-        action = item.data(Qt.ItemDataRole.UserRole)
+    def _navigate_to_action(self, item, *_):
+        action = item.data(0,Qt.ItemDataRole.UserRole)
+        if not action.get("meeting_id"):
+            self.action_summary.setText("No source meeting for this manual or detached task.")
+            return
         if action["database_path"] != str(Path(self.database_input.text()).expanduser().resolve()):
             self.action_summary.setText("Database changed; refresh actions.")
             return
