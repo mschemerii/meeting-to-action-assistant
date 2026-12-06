@@ -68,6 +68,16 @@ def _assignment_at(task, events, cutoff):
         return events[0]["old_project_id"], events[0]["old_sprint_id"]
     return task["project_id"],task["sprint_id"]
 
+def _details_at(task, events, cutoff):
+    before=[event for event in events if event["changed_at"]<=cutoff]
+    if before:
+        event=before[-1]
+        return event["new_description"],event["new_owner"],event["new_due_date"]
+    if events:
+        event=events[0]
+        return event["old_description"],event["old_owner"],event["old_due_date"]
+    return task["description"],task["owner"],task["due_date"]
+
 def report(path, start, end, *, owner=None, project_id=None, sprint_id=None):
     start, end = date.fromisoformat(start), date.fromisoformat(end)
     if start > end:
@@ -80,9 +90,10 @@ def report(path, start, end, *, owner=None, project_id=None, sprint_id=None):
         conn.execute("BEGIN")
         tasks = [dict(x) for x in conn.execute("""SELECT a.*,m.meeting_date FROM action_items a
                    LEFT JOIN meetings m ON a.meeting_id=m.id ORDER BY a.created_at,a.id""")]
-        events, notes, assignments = defaultdict(list),defaultdict(list),defaultdict(list)
+        events, notes, assignments, details = defaultdict(list),defaultdict(list),defaultdict(list),defaultdict(list)
         for table,field,target in (("action_status_events","changed_at",events),
-                    ("action_progress_notes","created_at",notes),("action_assignment_events","changed_at",assignments)):
+                    ("action_progress_notes","created_at",notes),("action_assignment_events","changed_at",assignments),
+                    ("action_details_events","changed_at",details)):
             for row in conn.execute(f"SELECT * FROM {table} ORDER BY {field},rowid"):
                 target[row["action_id"]].append(dict(row))
         projects = {row["id"]:dict(row) for row in conn.execute("SELECT * FROM projects")}
@@ -105,18 +116,19 @@ def report(path, start, end, *, owner=None, project_id=None, sprint_id=None):
             continue
         ident = task["id"]
         project,sprint = _assignment_at(task,assignments[ident],cutoff)
-        if owner and (task["owner"] or "").casefold()!=owner.casefold():
+        description,assigned_owner,due_date=_details_at(task,details[ident],cutoff)
+        if owner and (assigned_owner or "").casefold()!=owner.casefold():
             continue
         if project_id and project!=project_id or sprint_id and sprint!=sprint_id:
             continue
         status = _status_at(task,events[ident],cutoff)
-        due = resolve_due_date(task["due_date"],task["meeting_date"])
+        due = resolve_due_date(due_date,task["meeting_date"])
         current_notes = [n for n in notes[ident] if in_range(n["created_at"])]
         changes = [e for e in events[ident] if in_range(e["changed_at"])]
         transfers = [e for e in assignments[ident] if e["changed_at"]<=cutoff and
                      e["new_sprint_id"]==sprint and e["old_sprint_id"] and
                      e["old_sprint_id"]!=sprint and _status_at(task,events[ident],e["changed_at"])!="completed"]
-        row = {**task,"status_as_of":status,"project_as_of":project,"sprint_as_of":sprint,
+        row = {**task,"description":description,"owner":assigned_owner,"due_date":due_date,"status_as_of":status,"project_as_of":project,"sprint_as_of":sprint,
                "project_name":projects.get(project,{}).get("name"),
                "sprint_name":sprints.get(sprint,{}).get("name"),
                "resolved_due_date":str(due) if due else None,
@@ -153,7 +165,7 @@ def report(path, start, end, *, owner=None, project_id=None, sprint_id=None):
             "unassigned_owner":sum(not t["owner"] for t in rows),
             "unassigned_project":sum(not t["project_as_of"] for t in rows),
             "unassigned_sprint":sum(not t["sprint_as_of"] for t in rows),
-            "scope_note":"UTC calendar dates; status and recorded sprint/project transfers reconstructed as of period end. Owner, description and deadline use current fields. Pre-audit assignments and blockers without history cannot be reconstructed."}
+            "scope_note":"UTC calendar dates; status, recorded field edits and sprint/project transfers reconstructed as of period end. Sprint completion uses membership as of period end; parent tasks and subtasks are separate. Pre-audit edits and blockers without history cannot be reconstructed."}
 
 def markdown(result, title="Status report"):
     def label(t):
@@ -218,9 +230,10 @@ def tasks_csv(rows):
 
 def operational_brief(path, meeting_id):
     """Export only persisted records and their source evidence."""
-    from meeting_to_action.storage import get_meeting, get_extraction
+    from meeting_to_action.storage import get_meeting, get_extraction, list_action_items
     meeting=get_meeting(path,meeting_id)
     data=get_extraction(path,meeting_id)
+    tracked={t["id"]:t for t in list_action_items(path) if t["meeting_id"]==meeting_id}
     lines=["# Operational brief",meeting["title"],f"Meeting date: {meeting['meeting_date'] or 'Not recorded'}",
            f"Processing status: {meeting['processing_status'] or 'imported'}",""]
     if meeting.get("processing_notes"):
@@ -231,7 +244,10 @@ def operational_brief(path, meeting_id):
             title=item.get("statement") or item.get("description") or item.get("question")
             detail=""
             if category=="action_items":
-                detail=f" | Owner: {item['owner'] or 'Unassigned'} | Due: {item['due_date'] or 'Unspecified'} | Status: {item['status']}"
+                detail=f" | Source owner: {item['owner'] or 'Unassigned'} | Source due: {item['due_date'] or 'Unspecified'} | Status: {item['status']}"
+                current=tracked.get(item["id"])
+                if current and (current["owner"],current["due_date"])!=(item["owner"],item["due_date"]):
+                    detail+=f" | Tracked owner: {current['owner'] or 'Unassigned'} | Tracked due: {current['due_date'] or 'Unspecified'}"
             lines.append("- "+title+detail)
             lines.append("  Evidence: "+(item.get("quotation") or "Unavailable"))
             if item.get("start_char") is not None:

@@ -90,7 +90,7 @@ class Week8Mixin:
         self._button_row(layout, (
             ("New Task", lambda: self._task_dialog()),
             ("New Subtask", lambda: self._task_dialog(child=True)),
-            ("Edit Manual Task", lambda: self._task_dialog(edit=True)),
+            ("Edit Task Details", lambda: self._task_dialog(edit=True)),
             ("Assign Project / Sprint", self._assign_task_dialog),
         ))
         self._button_row(layout, (
@@ -104,25 +104,27 @@ class Week8Mixin:
         try:
             path = self._path()
             selected = self._selected_action() if child or edit else {}
-            if edit and selected["origin"] != "manual":
-                raise ValueError("Extracted commitments retain their source wording; only manual tasks can be edited.")
+            source_locked=edit and selected["origin"]!="manual"
             if child and selected.get("parent_id"):
                 raise ValueError("Only one subtask level is supported.")
             if child and selected.get("status") == "completed":
                 raise ValueError("Reopen the parent before adding a subtask.")
             org = tasks.organization(path)
             description = QLineEdit(selected.get("description","") if edit else "")
+            description.setReadOnly(source_locked)
             owner = QLineEdit((selected.get("owner") or "") if edit else "")
             due = QLineEdit((selected.get("due_date") or "") if edit else "")
-            due.setPlaceholderText("YYYY-MM-DD or blank")
+            due.setPlaceholderText("YYYY-MM-DD or blank; existing source date may be retained")
             project, sprint = self._project_sprint_widgets(org, selected.get("project_id"), selected.get("sprint_id"))
             fields = [("Description",description),("Owner (optional)",owner),("Deadline (optional)",due)]
             if not edit:
                 fields.extend([("Project",project),("Sprint",sprint)])
-            title = "Edit manual task" if edit else ("New subtask" if child else "New task")
+            title = ("Edit tracked owner and deadline (source wording preserved)" if source_locked else "Edit manual task") if edit else ("New subtask" if child else "New task")
             if not self._form(title,fields):
                 return
-            if edit:
+            if source_locked:
+                tasks.edit_task_owner_deadline(path,selected["id"],owner.text().strip() or None,due.text().strip() or None)
+            elif edit:
                 tasks.edit_task(path, selected["id"],description.text(),owner.text().strip() or None,due.text().strip() or None)
             else:
                 tasks.create_task(path,description.text(),owner.text().strip() or None,due.text().strip() or None,

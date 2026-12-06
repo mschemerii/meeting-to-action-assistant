@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -251,6 +251,22 @@ def initialize_database(path: str | Path) -> Path:
             except Exception:
                 conn.rollback()
                 raise
+        if version < 5:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute("""CREATE TABLE action_details_events (
+                    id TEXT PRIMARY KEY,
+                    action_id TEXT NOT NULL REFERENCES action_items(id) ON DELETE CASCADE,
+                    old_description TEXT NOT NULL, new_description TEXT NOT NULL,
+                    old_owner TEXT, new_owner TEXT,
+                    old_due_date TEXT, new_due_date TEXT,
+                    changed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+                conn.execute("CREATE INDEX idx_action_details ON action_details_events(action_id,changed_at)")
+                conn.execute("PRAGMA user_version = 5")
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         missing = set(table_names()) - set(
             row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -267,7 +283,7 @@ def table_names() -> tuple[str, ...]:
         "meetings", "decisions", "action_items", "action_status_events",
         "blockers", "open_questions", "evidence_spans",
         "transcript_chunks", "chunk_embeddings", "app_health", "meeting_processing",
-        "projects", "sprints", "action_progress_notes", "action_assignment_events",
+        "projects", "sprints", "action_progress_notes", "action_assignment_events", "action_details_events",
     )
 
 
@@ -430,9 +446,9 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
         for ids in old.values():
             for action_id in ids:
                 if action_id not in keep and conn.execute(
-                    "SELECT 1 FROM action_items WHERE id=? AND (status!='open' OR project_id IS NOT NULL OR sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM action_items WHERE parent_id=?) OR EXISTS (SELECT 1 FROM action_progress_notes WHERE action_id=?) OR EXISTS (SELECT 1 FROM action_assignment_events WHERE action_id=?) OR EXISTS "
+                    "SELECT 1 FROM action_items WHERE id=? AND (status!='open' OR project_id IS NOT NULL OR sprint_id IS NOT NULL OR EXISTS (SELECT 1 FROM action_items WHERE parent_id=?) OR EXISTS (SELECT 1 FROM action_progress_notes WHERE action_id=?) OR EXISTS (SELECT 1 FROM action_assignment_events WHERE action_id=?) OR EXISTS (SELECT 1 FROM action_details_events WHERE action_id=?) OR EXISTS "
                     "(SELECT 1 FROM action_status_events WHERE action_id=?))",
-                    (action_id, action_id, action_id, action_id, action_id)).fetchone():
+                    (action_id, action_id, action_id, action_id, action_id, action_id)).fetchone():
                     raise ValueError("Reprocessing would replace a tracked commitment; previous extraction preserved.")
         conn.execute("DELETE FROM evidence_spans WHERE meeting_id=?", (meeting_id,))
         for _, table, _, _ in mapping:
@@ -486,9 +502,16 @@ def list_action_items(path: str | Path) -> list[dict]:
     with _connection(path) as conn:
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute(
-            """SELECT a.id, a.meeting_id, a.description, a.owner, a.due_date,
+            """SELECT a.id, a.meeting_id,
+                      CASE WHEN d.id IS NOT NULL THEN d.new_description ELSE a.description END AS description,
+                      CASE WHEN d.id IS NOT NULL THEN d.new_owner ELSE a.owner END AS owner,
+                      CASE WHEN d.id IS NOT NULL THEN d.new_due_date ELSE a.due_date END AS due_date,
+                      a.description AS source_description,a.owner AS source_owner,a.due_date AS source_due_date,
                       a.status, a.completed_at, a.origin, a.parent_id, a.project_id, a.sprint_id, m.source_filename, e.quotation, e.start_char, e.end_char
                FROM action_items a LEFT JOIN meetings m ON m.id=a.meeting_id
+               LEFT JOIN action_details_events d ON d.rowid=(
+                   SELECT d2.rowid FROM action_details_events d2 WHERE d2.action_id=a.id
+                   ORDER BY d2.changed_at DESC,d2.rowid DESC LIMIT 1)
                LEFT JOIN evidence_spans e ON e.action_id=a.id
                ORDER BY a.created_at DESC"""
         )]

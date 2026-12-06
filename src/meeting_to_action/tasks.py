@@ -37,20 +37,50 @@ def create_task(path, description, owner=None, due_date=None, *, parent_id=None,
                 raise ValueError("Select an incomplete top-level parent")
         conn.execute("""INSERT INTO action_items(id,description,owner,due_date,origin,parent_id,project_id,sprint_id)
                      VALUES (?,?,?,?,'manual',?,?,?)""",
-                     (ident,description.strip(),owner or None,_date(due_date),parent_id,project_id,sprint_id))
+                     (ident,description.strip(),(owner or "").strip() or None,_date(due_date),parent_id,project_id,sprint_id))
         if project_id or sprint_id:
             _assignment_event(conn, ident, None, None, project_id, sprint_id)
     return ident
 
-def edit_task(path, task_id, description, owner=None, due_date=None):
-    if not description.strip():
-        raise ValueError("Task description required")
+def _edit_details(path, task_id, description, owner, due_date, *, manual_only):
+    """Record field changes without altering source-extracted fields."""
     with _connection(path) as conn:
-        cursor = conn.execute("""UPDATE action_items SET description=?,owner=?,due_date=?,updated_at=CURRENT_TIMESTAMP
-                              WHERE id=? AND origin='manual'""",
-                              (description.strip(),owner or None,_date(due_date),task_id))
-        if cursor.rowcount != 1:
-            raise ValueError("Only manual tasks can be edited")
+        conn.execute("BEGIN IMMEDIATE")
+        row=conn.execute("SELECT origin,description,owner,due_date FROM action_items WHERE id=?",(task_id,)).fetchone()
+        if row is None:
+            raise KeyError(task_id)
+        if manual_only and row[0]!="manual":
+            raise ValueError("Only manual tasks can have their description edited")
+        latest=conn.execute("""SELECT new_description,new_owner,new_due_date FROM action_details_events
+                     WHERE action_id=? ORDER BY changed_at DESC,rowid DESC LIMIT 1""",(task_id,)).fetchone()
+        old_description,old_owner,old_due=latest if latest else row[1:]
+        new_description=description.strip() if manual_only else old_description
+        if not new_description:
+            raise ValueError("Task description required")
+        new_owner=(owner or "").strip() or None
+        # Preserve a source-relative date if unchanged; any user-entered new
+        # deadline must be a calendar date (or explicitly cleared).
+        new_due=old_due if due_date==old_due else _date(due_date)
+        if (old_description,old_owner,old_due)==(new_description,new_owner,new_due):
+            return False
+        conn.execute("""INSERT INTO action_details_events
+                     (id,action_id,old_description,new_description,old_owner,new_owner,old_due_date,new_due_date)
+                     VALUES (?,?,?,?,?,?,?,?)""",
+                     (str(uuid4()),task_id,old_description,new_description,old_owner,new_owner,old_due,new_due))
+        conn.execute("UPDATE action_items SET updated_at=CURRENT_TIMESTAMP WHERE id=?",(task_id,))
+        return True
+
+def edit_task(path, task_id, description, owner=None, due_date=None):
+    return _edit_details(path,task_id,description,owner,due_date,manual_only=True)
+
+def edit_task_owner_deadline(path, task_id, owner=None, due_date=None):
+    return _edit_details(path,task_id,None,owner,due_date,manual_only=False)
+
+def details_history(path,task_id):
+    with _connection(path) as conn:
+        conn.row_factory=sqlite3.Row
+        return [dict(row) for row in conn.execute(
+            "SELECT * FROM action_details_events WHERE action_id=? ORDER BY changed_at,rowid",(task_id,))]
 
 def _assignment_event(conn, task_id, old_project, old_sprint, project_id, sprint_id):
     conn.execute("""INSERT INTO action_assignment_events
@@ -104,6 +134,7 @@ def deletion_impact(path, meeting_id):
         counts["status_history_preserved"] = conn.execute("SELECT COUNT(*) FROM action_status_events WHERE action_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         counts["subtasks_preserved"] = conn.execute("SELECT COUNT(*) FROM action_items WHERE parent_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         counts["progress_notes_preserved"] = conn.execute("SELECT COUNT(*) FROM action_progress_notes WHERE action_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
+        counts["detail_history_preserved"] = conn.execute("SELECT COUNT(*) FROM action_details_events WHERE action_id IN (SELECT id FROM action_items WHERE meeting_id=?)",(meeting_id,)).fetchone()[0]
         return counts
 
 def delete_meeting(path, meeting_id, *, confirmed=False):
