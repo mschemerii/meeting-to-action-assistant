@@ -1,0 +1,70 @@
+# Week 8 — Final implementation and evaluation
+
+Michael Schemer | DSCI 598 | Maryville University
+
+## Verified baseline
+
+On December 6, 2026, the local macOS environment reported Python 3.12.12, successful compilation, and 90 passing tests in 1.94 seconds at commit a352071. The preceding baseline was 75 passing tests in 1.16 seconds. These are automated regression results, not model accuracy measurements.
+
+## Implementation
+
+The existing PySide6, SQLite and local llama.cpp architecture is retained. Week 8 adds task hierarchies, independent status and progress tracking, project and sprint assignments, historical reporting, dashboard and export controls, meeting deletion safeguards and segmented extraction. Schema migrations preserve existing identifiers and evidence. Review and test these features on a disposable database before using real data.
+
+Long meetings use overlapping character windows with absolute evidence offsets. Deduplication is deliberately conservative. Cross-segment cancellation, acceptance and resolution remain limitations requiring review.
+
+## Dataset
+
+The locally generated synthetic Atlas dataset contains 24 transcripts (20 standups and four planning meetings), 93,817 spoken words, 743 meeting minutes, 26 tracked tasks and 14 historical questions. Six meetings are development fixtures; 18 are candidate held-out fixtures. The scripted longitudinal corpus is not independent real-world validation.
+
+## Evaluation procedure
+
+Run from the repository root in the activated Python environment:
+
+    python -m compileall -q src tests scripts
+    python -m pytest -q
+    python scripts/run_week8_evaluation.py validate data/week8_synthetic
+
+Start the local model through the desktop application's existing runtime controls. Use the configured localhost endpoint and model. Run development extraction:
+
+    python scripts/run_week8_evaluation.py extract data/week8_synthetic results/week8/development --split development
+
+Review the entire corpus and annotations against the original dialogue, including negative examples, cross-meeting status transitions, reporting expectations and evidence offsets. Record any corrections. Only after review, run:
+
+    python scripts/run_week8_evaluation.py freeze data/week8_synthetic --reviewer "Michael Schemer" --notes "REPLACE WITH ACTUAL REVIEW NOTES"
+
+Do not freeze unreviewed labels. Once frozen, do not tune against the held-out cases.
+
+    python scripts/run_week8_evaluation.py extract data/week8_synthetic results/week8/heldout --split heldout_draft
+    python scripts/run_week8_evaluation.py rag data/week8_synthetic results/week8/rag --split heldout_draft
+
+For dense retrieval, supply the actual local embedding endpoint and advertised model using --embedding-url and --embedding-model. Use a new output directory for each run. The RAG evaluation uses the complete longitudinal corpus; report its scope separately from held-out extraction.
+
+Copy semantic_review_template.json to a new review file, then replace each null with manually adjudicated one-to-one index pairs [prediction_index, reference_index]. Use [] only when no pairs match. Score with:
+
+    python scripts/run_week8_evaluation.py score results/week8/heldout results/week8/heldout/semantic_review.json
+
+Review historical answers separately against the expected answers. Literal citation validity does not establish relevance or correctness.
+
+## Desktop acceptance checklist
+
+- [ ] Back up the existing SQLite database; verify migration on a copy.
+- [ ] Import and process a short and a long synthetic transcript.
+- [ ] Verify evidence navigation and historical search.
+- [ ] Create and edit a manual parent task and subtasks.
+- [ ] Set independent owners and deadlines; verify status history and progress notes.
+- [ ] Verify completion confirmation, override and reopening.
+- [ ] Assign projects and sprints; verify filters and carryover.
+- [ ] Compare daily, weekly, sprint and custom reports with actual recorded database events.
+- [ ] Verify CSV, Markdown, PDF and clipboard exports.
+- [ ] Confirm meeting deletion preview and protection of manually managed tasks.
+- [ ] Restart and verify persistence.
+- [ ] Test missing runtime/model, occupied port, server termination and Command-Q.
+- [ ] Test shutdown during active background work.
+- [ ] Record actual startup/shutdown time and memory/CPU/GPU observations.
+- [ ] Re-run compilation and regression after corrections.
+
+## Results pending
+
+Held-out precision/recall/F1, owner/deadline accuracy, semantic duplicate and unsupported commitment rates, RAG answer correctness, report comparison against the synthetic task ledger, live performance and desktop acceptance are not yet measured. Do not substitute the historical four-transcript development score of 1.000 for independent evaluation.
+
+Final pull request, merge and academic submission require the student's explicit action.
