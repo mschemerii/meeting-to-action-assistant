@@ -2,7 +2,7 @@
 
 The working database is `data/meeting_to_action.sqlite3`. It is local and **ignored by Git**. The desktop Configuration screen initializes the schema and checks integrity and write access.
 
-## Implemented persistence (Week 5 branch)
+## Implemented persistence (Weeks 5–7)
 
 The Week 4 SQLite foundation was extended through an additive **schema v1 → v2 migration** that preserves existing data and adds meeting-processing metadata. The Week 5 pipeline supports transcript import, SHA-256 duplicate detection, structured extraction persistence, evidence offsets, associated owners and deadlines, processing status, and errors. The app reads stored meetings and action items after reopening. Database initialization, transactional writes, and import/error behavior are covered by automated tests.
 
@@ -23,3 +23,7 @@ Running `python scripts/run_week5_evaluation.py` from the repository root writes
 Keep real transcripts, meeting information, SQLite files, database exports, and potentially sensitive results out of Git. Back up a working database before migration or repair; do not replace it with an empty one.
 
 See [database design](../docs/database.md) and [project status](../README.md).
+
+## Week 7
+
+Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. Comprehensive persistence testing is deferred to Week 8.
