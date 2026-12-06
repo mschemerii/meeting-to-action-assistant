@@ -202,4 +202,6 @@ def test_operational_brief_and_pdf(db,tmp_path,qt_app):
     assert "Michael" in brief and "I will implement the queue retry policy." in brief
     output=tmp_path/"brief.pdf"
     write_pdf(output,brief)
-    assert "queue retry" in " ".join(p.extract_text() for p in PdfReader(output).pages).lower()
+    # Qt/PDF readers may encode visual word spacing as tabs or line breaks.
+    extracted_text=" ".join(p.extract_text() for p in PdfReader(output).pages)
+    assert "queue retry" in " ".join(extracted_text.lower().split())
