@@ -378,7 +378,8 @@ def list_meetings(path: str | Path) -> list[dict]:
 def get_meeting(path: str | Path, meeting_id: str) -> dict:
     with _connection(path) as conn:
         conn.row_factory = sqlite3.Row
-        record = conn.execute("SELECT * FROM meetings WHERE id=?", (meeting_id,)).fetchone()
+        record = conn.execute("""SELECT m.*,p.status AS processing_status,p.error_message AS processing_notes
+            FROM meetings m LEFT JOIN meeting_processing p ON p.meeting_id=m.id WHERE m.id=?""", (meeting_id,)).fetchone()
         if record is None:
             raise KeyError(f"Unknown meeting: {meeting_id}")
         return dict(record)
@@ -477,7 +478,7 @@ def save_extraction(path: str | Path, meeting_id: str, result: dict) -> None:
                model_id=excluded.model_id, status=excluded.status,
                error_message=excluded.error_message, processed_at=excluded.processed_at""",
             (meeting_id, result["model"], status,
-             "\n".join(result["rejected"]) if result["rejected"] else None)
+             "\n".join(result["rejected"] + result.get("limitations", [])) or None)
         )
 
 
