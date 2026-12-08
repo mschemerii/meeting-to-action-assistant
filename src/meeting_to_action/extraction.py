@@ -263,17 +263,23 @@ def _reconcile_segments(results, transcript):
         items.sort(key=lambda item: item["start_char"])
     return verified,rejected,corrections,raw,duplicates
 
-def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, semantic_review=True) -> dict:
+def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, semantic_review=True, progress=None) -> dict:
     """Preserve the short path and process all long-transcript segments atomically."""
     if len(transcript) <= MAX_TRANSCRIPT_CHARS:
+        if progress:
+            progress("Extraction", 0, 1)
         result = _extract_segment(transcript,base_url,model_id)
-        return _review_result(result, transcript, base_url) if semantic_review else result
+        if progress:
+            progress("Extraction", 1, 1)
+        return _review_result(result, transcript, base_url, progress=progress) if semantic_review else result
     segments = list(transcript_segments(transcript))
     if len(segments) > MAX_SEGMENTS:
         raise ValueError(f"Meeting requires {len(segments)} segments; limit {MAX_SEGMENTS}. No transcript was truncated.")
     results = []
     selected = model_id
     for number,(start,end,segment) in enumerate(segments,1):
+        if progress:
+            progress("Extraction", number-1, len(segments))
         try:
             outcome = _extract_segment(segment,base_url,selected,segmented=True)
         except Exception as error:
@@ -282,18 +288,20 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, seman
             raise failure from error
         selected = outcome["model"]
         results.append((start,outcome))
+    if progress:
+        progress("Extraction", len(segments), len(segments))
     verified,rejected,corrections,raw,duplicates = _reconcile_segments(results,transcript)
     result = {"model":selected,"verified":verified,"rejected":rejected,"schema_valid":not rejected,
             "raw":raw,"corrections":corrections,"segments":len(segments),"duplicates_removed":duplicates,
             "validation_segments":[{"attempts":r.get("validation_attempts", []),"selected_attempt":r.get("selected_attempt")} for _,r in results],
             "limitations":["Cross-segment commitments and long-range cancellations or resolutions require human review. "
                            "Only explicit segment-local commitments are extracted; matching text from different source passages is retained."]}
-    return _review_result(result, transcript, base_url) if semantic_review else result
+    return _review_result(result, transcript, base_url, progress=progress) if semantic_review else result
 
 
-def _review_result(result, transcript, base_url):
+def _review_result(result, transcript, base_url, *, progress=None):
     before = result["verified"]
-    reviewed, audit = review_outcomes(before, transcript, normalized_local_base_url(base_url), result["model"], request=_json_request)
+    reviewed, audit = review_outcomes(before, transcript, normalized_local_base_url(base_url), result["model"], request=_json_request, progress=progress)
     result["verified_before_semantic_review"] = before
     result["verified"] = reviewed
     result["semantic_review"] = audit
