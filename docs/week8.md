@@ -77,6 +77,12 @@ At commit eb16045, the user reported 112 passing tests in 1.16 seconds and succe
 
 Unique prediction counts changed from 51 to 41, including unresolved questions from 27 to 20 versus two reference questions. This is reduced extraction volume, not established semantic precision improvement. Semantic adjudication and inspection of the rejected evidence are required before further tuning or held-out evaluation. These are user-reported local development results, not independent held-out results.
 
+## Observed batched-verification development run
+
+At commit e1340c0, macOS reported 129 passing regression tests in 1.25 seconds and six successful development meetings. JSON and structural compliance remained 13/13 segments and 6/6 meetings. Raw evidence validity remained 42/44; retained evidence validity was 33/33. Legacy combined validation was 5/6. Exact-text F1 was 0.0800, with 32 unique predicted texts. The short-meeting mean fell from 9.40 to 8.46 seconds and the long-meeting time from 84.11 to 68.12 seconds (19.0% reduction); total meeting processing time fell from 131.10 to 110.41 seconds. The displayed progress completed at 6/6 without visible wrapping in the supplied terminal excerpt.
+
+Aggregate counts match the preceding semantic run; this does not prove identical predictions or preserved semantic recall. Inspect the saved predictions and review audits before assigning semantic scores. Further precision improvement was not demonstrated by the aggregate results. The held-out set remains untouched.
+
 ## Results pending
 
 Held-out precision/recall/F1, owner/deadline accuracy, semantic duplicate and unsupported commitment rates, RAG answer correctness, report comparison against the synthetic task ledger, live performance and desktop acceptance are not yet measured. Do not substitute the historical four-transcript development score of 1.000 for independent evaluation.
