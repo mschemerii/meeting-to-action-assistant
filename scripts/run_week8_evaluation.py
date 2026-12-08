@@ -11,7 +11,8 @@ from time import perf_counter
 from types import SimpleNamespace
 from statistics import mean
 
-from meeting_to_action.configuration import llm_url, llm_model
+from meeting_to_action.configuration import llm_url, llm_model, binary_path, model_path
+from meeting_to_action.evaluation_runtime import evaluation_runtime
 from meeting_to_action.evidence import KINDS, TEXT_KEYS
 from meeting_to_action.evaluation import evaluate, evaluate_semantic
 from meeting_to_action.extraction import extract_meeting
@@ -72,7 +73,7 @@ def predict(args):
         "platform": platform.platform(), "python": platform.python_version(),
         "split": args.split, "model": args.model, "endpoint": args.url,
         "embedding_url": args.embedding_url, "embedding_model": args.embedding_model,
-        "hashes": hashes})
+        "hashes": hashes, "runtime": args.runtime})
     predictions, references, details = [], [], []
     for m in manifest["meetings"]:
         if m["split"] != args.split:
@@ -110,7 +111,7 @@ def rag(args):
     args.output.mkdir(parents=True,exist_ok=False)
     write(args.output/"run_info.json",{"hashes":hashes,"scope":"full longitudinal corpus","split_gate":args.split,
         "model":args.model,"url":args.url,"embedding_url":args.embedding_url,"embedding_model":args.embedding_model,
-        "git_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()})
+        "git_commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(), "runtime":args.runtime})
     questions = read(args.dataset/"historical_questions.json")
     rows=[]
     with tempfile.TemporaryDirectory() as directory:
@@ -170,6 +171,10 @@ def main():
             p.add_argument("--embedding-url",default="")
             p.add_argument("--embedding-model",default="")
             p.add_argument("--k",type=int,choices=range(1,11),default=5)
+            p.add_argument("--external-server",action="store_true",help="Use a running local server without taking ownership")
+            p.add_argument("--binary",default=None,help="Override configured llama-server executable")
+            p.add_argument("--model-file",default=None,help="Override configured GGUF path")
+            p.add_argument("--startup-timeout",type=int,default=90,help="Managed startup timeout in seconds")
     p=sub.add_parser("score")
     p.add_argument("output",type=Path)
     p.add_argument("review",type=Path)
@@ -183,12 +188,34 @@ def main():
                 "reviewed_at":datetime.now(timezone.utc).isoformat(),"hashes":hashes})
         print(json.dumps(manifest["summary"],indent=2))
         print("Evidence offsets validated; semantic review is a separate human responsibility.")
-    elif args.command=="extract":
-        predict(args)
-    elif args.command=="rag":
-        if args.split!="heldout_draft":
+    elif args.command in ("extract","rag"):
+        if args.command=="rag" and args.split!="heldout_draft":
             parser.error("Full-corpus RAG requires reviewed frozen dataset")
-        rag(args)
+        if args.startup_timeout < 1:
+            parser.error("Startup timeout must be positive")
+        checked(args.dataset,args.split)
+        if args.output.exists():
+            parser.error("Output directory exists; choose a new directory")
+        runtime = None
+        try:
+            with evaluation_runtime(args.url,args.model,
+                binary=args.binary or binary_path(), model_file=args.model_file or model_path(),
+                external=args.external_server,startup_timeout=args.startup_timeout,
+                log_directory=args.output.parent) as runtime:
+                args.runtime = runtime
+                args.url,args.model = runtime["url"],runtime["model"]
+                print(f"Preflight passed: {args.model} ({runtime['mode']})",flush=True)
+                if args.command=="rag" and args.embedding_url:
+                    from meeting_to_action.history import _base, _model, embeddings
+                    base = _base(args.embedding_url)
+                    args.embedding_model = _model(base,args.embedding_model)
+                    embeddings(base,args.embedding_model,["Local embedding preflight"])
+                (predict if args.command=="extract" else rag)(args)
+        except (OSError, ValueError, RuntimeError) as exc:
+            parser.exit(1,f"Evaluation stopped: {exc}\n")
+        finally:
+            if runtime is not None and args.output.is_dir():
+                write(args.output/"runtime_metrics.json",runtime)
     else:
         result=evaluate_semantic(read(args.output/"references.json"),read(args.output/"predictions.json"),read(args.review))
         write(args.output/"semantic_metrics.json",result)
