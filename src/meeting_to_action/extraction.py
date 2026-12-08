@@ -293,7 +293,7 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, seman
 
 def _review_result(result, transcript, base_url):
     before = result["verified"]
-    reviewed, audit = review_outcomes(before, transcript, normalized_local_base_url(base_url), result["model"])
+    reviewed, audit = review_outcomes(before, transcript, normalized_local_base_url(base_url), result["model"], request=_json_request)
     result["verified_before_semantic_review"] = before
     result["verified"] = reviewed
     result["semantic_review"] = audit
