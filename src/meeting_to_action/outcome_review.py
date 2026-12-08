@@ -70,7 +70,7 @@ def _explicit_exclusion(kind,item):
     return None
 
 
-def review_outcomes(verified, transcript, base, model, *, request=None):
+def review_outcomes(verified, transcript, base, model, *, request=None, progress=None):
     """Use local model for ambiguous candidates; preserve uncertain candidates.
     
     Review is strictly subtractive. All removals and uncertainty are recorded.
@@ -80,8 +80,15 @@ def review_outcomes(verified, transcript, base, model, *, request=None):
     request = request or _json_request
     output={kind:[] for kind in KINDS}
     audit=[]
+    total = sum(len(verified[k]) for k in KINDS)
+    completed = 0
+    if progress:
+        progress("Semantic review", 0, total)
     for kind in KINDS:
         for item in verified[kind]:
+            if progress and completed:
+                progress("Semantic review", completed, total)
+            completed += 1
             direct=_explicit_exclusion(kind,item)
             if direct:
                 audit.append({"rule":direct,"before":item,"after":None})
@@ -142,4 +149,6 @@ def review_outcomes(verified, transcript, base, model, *, request=None):
             except (RuntimeError,ValueError,KeyError,IndexError,TypeError) as error:
                 audit.append({"rule":"semantic_review_unavailable","error":str(error),"before":item,"after":item})
             output[kind].append(item)
+    if progress:
+        progress("Semantic review", total, total)
     return output,audit
