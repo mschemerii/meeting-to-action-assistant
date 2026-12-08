@@ -413,16 +413,17 @@ class MainWindow(QMainWindow, Week8Mixin):
 
     def _save_configuration(self):
         from meeting_to_action.llm_health import normalized_local_base_url
+        from meeting_to_action.configuration import portable_path
         try:
             normalized_local_base_url(self.llm_url_input.text())
             if not self.database_input.text().strip():
                 raise ValueError("Database path cannot be empty.")
             saved = settings()
-            saved.setValue("database/path", self.database_input.text().strip())
+            saved.setValue("database/path", portable_path(self.database_input.text().strip()))
             saved.setValue("llm/base_url", self.llm_url_input.text().strip())
             saved.setValue("llm/model_id", self.llm_model_input.text().strip())
-            saved.setValue("llm/model_path", self.model_path_input.text().strip())
-            saved.setValue("llm/binary_path", self.binary_input.text().strip())
+            saved.setValue("llm/model_path", portable_path(self.model_path_input.text().strip()))
+            saved.setValue("llm/binary_path", portable_path(self.binary_input.text().strip()))
             saved.sync()
             if saved.status() != saved.Status.NoError:
                 raise RuntimeError("Unable to save application preferences.")
@@ -523,7 +524,8 @@ class MainWindow(QMainWindow, Week8Mixin):
         model = "found" if result["model_available"] else "MISSING"
         self.file_status.setText(
             "llama-server: " + binary + " | GGUF: " + model +
-            " (" + str(result["model_size_mb"]) + " MB)"
+            " (" + str(result["model_size_mb"]) + " MB)" +
+            "".join("\n" + result[key] for key in ("binary_error", "model_error") if result.get(key))
         )
 
     def _set_ai_ready(self, ready):
@@ -560,7 +562,7 @@ class MainWindow(QMainWindow, Week8Mixin):
         try:
             found = runtime_status(self.model_path_input.text(), self.binary_input.text())
             if not (found["binary_available"] and found["model_available"]):
-                raise ValueError("Missing llama-server executable or GGUF model. Check Configuration.")
+                raise ValueError("\n".join(found[key] for key in ("binary_error", "model_error") if found.get(key)) or "Missing llama-server executable or GGUF model. Check Configuration.")
             base = normalized_local_base_url(self.llm_url_input.text())
             parts = urlsplit(base)
             if parts.hostname not in ("localhost", "127.0.0.1"):
