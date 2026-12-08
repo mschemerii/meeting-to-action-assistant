@@ -1,5 +1,7 @@
 """Count completed work, not estimated token generation."""
 import sys
+import os
+import shutil
 from time import monotonic
 from threading import Event, Lock, Thread
 
@@ -50,6 +52,19 @@ class TerminalProgress:
             n = int(12 * ratio)
             line += f" | {name} [{'#'*n}{'-'*(12-n)}] {done}/{total}"
         if self.tty:
+            try:
+                columns = os.get_terminal_size(self.stream.fileno()).columns
+            except (OSError, ValueError, AttributeError):
+                columns = shutil.get_terminal_size((80, 24)).columns
+            # Reserve the final column to prevent automatic terminal wrapping.
+            limit = max(1, columns - 1)
+            if len(line) > limit:
+                prefix = f"{self.label} {completed}/{self.total} {fraction:.1%} | {elapsed}s"
+                suffix = f" | {name} {done}/{total}" if stage else ""
+                middle = f" | {detail}"
+                available = limit - len(prefix) - len(suffix)
+                line = prefix + (middle[:max(0, available-1)] + "~" if len(middle)>available and available>1 else middle if len(middle)<=available else "") + suffix
+                line = line[:limit]
             self.stream.write("\r\x1b[2K" + line)
             self.active = True
         else:
