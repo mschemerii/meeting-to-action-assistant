@@ -71,6 +71,12 @@ The extraction revision requests a JSON Schema through llama.cpp's JSON-object r
 
 Compare first_pass_validation and final_validation, including structural_compliance_by_meeting, JSON compliance by segment, raw evidence validity and retry_audit. The legacy schema_compliance metric remains for comparison and combines structure and evidence rejection; retained evidence_validity alone does not measure rejected quotations. An empty structurally valid output is not evidence of semantic accuracy. Review actual prediction/reference pairs and record semantic scores before deciding whether the revision improved extraction. No new model-performance results are claimed until the new local run completes. Preserve all earlier outputs.
 
+## Observed schema-remediation development run
+
+At commit eb16045, the user reported 112 passing tests in 1.16 seconds and successful managed inference for all six development meetings. First-pass and selected-response JSON and structural compliance were 13/13 segments and structural compliance was 6/6 meetings. Raw evidence validity was 42/44 (95.45%) before and after retries; retained evidence validity was 42/42. Two segments were retried, with 15 total attempts and four attempts containing validation errors. Legacy combined compliance improved from 3/6 to 4/6. Exact normalized-text F1 improved from 0.000 to 0.0339 (one match, 40 unmatched unique prediction texts, 17 unmatched reference texts). Short-meeting mean latency was 7.31 seconds and long-meeting latency was 42.89 seconds. The matched action's owner was correct (1/1), which is insufficient to characterize general owner accuracy.
+
+Unique prediction counts changed from 51 to 41, including unresolved questions from 27 to 20 versus two reference questions. This is reduced extraction volume, not established semantic precision improvement. Semantic adjudication and inspection of the rejected evidence are required before further tuning or held-out evaluation. These are user-reported local development results, not independent held-out results.
+
 ## Results pending
 
 Held-out precision/recall/F1, owner/deadline accuracy, semantic duplicate and unsupported commitment rates, RAG answer correctness, report comparison against the synthetic task ledger, live performance and desktop acceptance are not yet measured. Do not substitute the historical four-transcript development score of 1.000 for independent evaluation.
