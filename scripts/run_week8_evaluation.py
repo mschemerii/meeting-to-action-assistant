@@ -17,7 +17,6 @@ from meeting_to_action.terminal_progress import TerminalProgress
 from meeting_to_action.evidence import KINDS, TEXT_KEYS
 from meeting_to_action.evaluation import evaluate, evaluate_semantic
 from meeting_to_action.extraction import extract_meeting
-from meeting_to_action.progress import TerminalProgress, progress_scope
 from meeting_to_action.history import answer_history, NO_ANSWER
 from meeting_to_action.storage import initialize_database, import_meeting, get_meeting
 
@@ -128,120 +127,115 @@ def rag(args):
     with tempfile.TemporaryDirectory() as directory:
         db=initialize_database(Path(directory)/"benchmark.sqlite")
         ids={}
-        meetings = [m for m in manifest["meetings"] if m["split"] == args.split]
-    with TerminalProgress("Extraction", len(meetings)) as progress:
         for m in manifest["meetings"]:
-                ids[m["id"]],_=import_meeting(db,SimpleNamespace(source_filename=m["id"]+".txt",source_type="txt",
-                    transcript_text=(args.dataset/m["transcript"]).read_text(encoding="utf-8")))
-            modes=[("lexical","")]
-            if args.embedding_url:
-                modes.append(("dense",args.embedding_url))
-            progress = TerminalProgress("RAG questions", len(modes)*len(questions), enabled=not args.no_progress)
-            with TerminalProgress("RAG", len(modes)*len(questions)) as progress:
-            for mode,endpoint in modes:
-                    for q in questions:
-                        progress.update(len(rows), f"{mode} {q['id']}")
-                        row={"id":q["id"],"mode":mode,"question":q["question"]}
-                        try:
-                            result=answer_history(db,q["question"],args.url,args.model,embedding_url=endpoint,
-                                embedding_model=args.embedding_model,limit=args.k)
-                            row.update(result)
-                            relevant=q["relevant"]
-                            row["recall_at_k"]=sum(any(s["meeting_id"]==ids[mid] and quote in s["content"] for s in result["sources"]) for mid,quote in relevant)/len(relevant) if relevant else None
-                            row["citation_checks"]=[get_meeting(db,e["meeting_id"])["transcript_text"][e["start_char"]:e["end_char"]]==e["quote"] for e in result["excerpts"]]
-                            row["abstained"]=result["answer"]==NO_ANSWER
-                        except Exception as exc:
-                            row["error"]=str(exc)
-                        row["expected"]=q["expected"]
-                        rows.append(row)
-                        write(args.output/f"{mode}_{q['id']}.json",row)
-                        progress.clear()
-                        progress.finish(error="error" in row)
-                        progress.update(len(rows), f"{mode} {q['id']} finished")
-                progress.close()
-        
+            ids[m["id"]],_=import_meeting(db,SimpleNamespace(source_filename=m["id"]+".txt",source_type="txt",
+                transcript_text=(args.dataset/m["transcript"]).read_text(encoding="utf-8")))
+        modes=[("lexical","")]
+        if args.embedding_url:
+            modes.append(("dense",args.embedding_url))
+        progress = TerminalProgress("RAG questions", len(modes)*len(questions), enabled=not args.no_progress)
+        for mode,endpoint in modes:
+            for q in questions:
+                progress.update(len(rows), f"{mode} {q['id']}")
+                row={"id":q["id"],"mode":mode,"question":q["question"]}
+                try:
+                    result=answer_history(db,q["question"],args.url,args.model,embedding_url=endpoint,
+                        embedding_model=args.embedding_model,limit=args.k)
+                    row.update(result)
+                    relevant=q["relevant"]
+                    row["recall_at_k"]=sum(any(s["meeting_id"]==ids[mid] and quote in s["content"] for s in result["sources"]) for mid,quote in relevant)/len(relevant) if relevant else None
+                    row["citation_checks"]=[get_meeting(db,e["meeting_id"])["transcript_text"][e["start_char"]:e["end_char"]]==e["quote"] for e in result["excerpts"]]
+                    row["abstained"]=result["answer"]==NO_ANSWER
+                except Exception as exc:
+                    row["error"]=str(exc)
+                row["expected"]=q["expected"]
+                rows.append(row)
+                write(args.output/f"{mode}_{q['id']}.json",row)
+                progress.clear()
+                print(mode,q["id"],"ERROR" if "error" in row else "OK",flush=True)
+                progress.update(len(rows), f"{mode} {q['id']} finished")
+        progress.close()
     write(args.output/"predictions.json",rows)
-        summary={}
-        for mode,_ in modes:
-            selected=[r for r in rows if r["mode"]==mode]
-            checks=[v for r in selected for v in r.get("citation_checks",[])]
-            summary[mode]={"questions":len(selected),"errors":sum("error" in r for r in selected),
-                "citations_valid":sum(checks),"citations_total":len(checks),
-                "answer_correctness":"Pending manual adjudication"}
-            for key in ("recall_at_k","retrieval_seconds","inference_seconds"):
-                values=[r[key] for r in selected if r.get(key) is not None]
-                summary[mode][key]={"n":len(values),"mean":mean(values) if values else None}
-        write(args.output/"metrics.json",summary)
-        print(json.dumps(summary,indent=2))
-    
-    def main():
-        parser=argparse.ArgumentParser(description=__doc__)
-        sub=parser.add_subparsers(dest="command",required=True)
-        for name in ("validate","freeze","extract","rag"):
-            p=sub.add_parser(name)
-            p.add_argument("dataset",type=Path)
-            if name=="freeze":
-                p.add_argument("--reviewer",required=True)
-                p.add_argument("--notes",required=True)
-            if name in ("extract","rag"):
-                p.add_argument("output",type=Path)
-                p.add_argument("--split",choices=("development","heldout_draft"),required=True)
-                p.add_argument("--url",default=llm_url())
-                p.add_argument("--model",default=llm_model())
-                p.add_argument("--embedding-url",default="")
-                p.add_argument("--embedding-model",default="")
-                p.add_argument("--k",type=int,choices=range(1,11),default=5)
-                p.add_argument("--no-progress",action="store_true",help="Disable progress bars; retain per-meeting results")
-                p.add_argument("--external-server",action="store_true",help="Use a running local server without taking ownership")
-                p.add_argument("--binary",default=None,help="Override configured llama-server executable")
-                p.add_argument("--model-file",default=None,help="Override configured GGUF path")
-                p.add_argument("--startup-timeout",type=int,default=90,help="Managed startup timeout in seconds")
-        p=sub.add_parser("score")
-        p.add_argument("output",type=Path)
-        p.add_argument("review",type=Path)
-        args=parser.parse_args()
-        if args.command in ("validate","freeze"):
-            manifest,hashes=validate(args.dataset)
-            if args.command=="freeze":
-                if not args.reviewer.strip() or not args.notes.strip():
-                    parser.error("Reviewer and review notes required")
-                write(args.dataset/"frozen_review.json",{"reviewer":args.reviewer,"notes":args.notes,
-                    "reviewed_at":datetime.now(timezone.utc).isoformat(),"hashes":hashes})
-            print(json.dumps(manifest["summary"],indent=2))
-            print("Evidence offsets validated; semantic review is a separate human responsibility.")
-        elif args.command in ("extract","rag"):
-            if args.command=="rag" and args.split!="heldout_draft":
-                parser.error("Full-corpus RAG requires reviewed frozen dataset")
-            if args.startup_timeout < 1:
-                parser.error("Startup timeout must be positive")
-            checked(args.dataset,args.split)
-            if args.output.exists():
-                parser.error("Output directory exists; choose a new directory")
-            runtime = None
-            try:
-                with evaluation_runtime(args.url,args.model,
-                    binary=args.binary or binary_path(), model_file=args.model_file or model_path(),
-                    external=args.external_server,startup_timeout=args.startup_timeout,
-                    log_directory=args.output.parent) as runtime:
-                    args.runtime = runtime
-                    args.url,args.model = runtime["url"],runtime["model"]
-                    print(f"Preflight passed: {args.model} ({runtime['mode']})",flush=True)
-                    if args.command=="rag" and args.embedding_url:
-                        from meeting_to_action.history import _base, _model, embeddings
-                        base = _base(args.embedding_url)
-                        args.embedding_model = _model(base,args.embedding_model)
-                        embeddings(base,args.embedding_model,["Local embedding preflight"])
-                    (predict if args.command=="extract" else rag)(args)
-            except (OSError, ValueError, RuntimeError) as exc:
-                parser.exit(1,f"Evaluation stopped: {exc}\n")
-            finally:
-                if runtime is not None and args.output.is_dir():
-                    write(args.output/"runtime_metrics.json",runtime)
-        else:
-            result=evaluate_semantic(read(args.output/"references.json"),read(args.output/"predictions.json"),read(args.review))
-            write(args.output/"semantic_metrics.json",result)
-            print(json.dumps(result,indent=2))
-    
-    if __name__=="__main__":
-        main()
+    summary={}
+    for mode,_ in modes:
+        selected=[r for r in rows if r["mode"]==mode]
+        checks=[v for r in selected for v in r.get("citation_checks",[])]
+        summary[mode]={"questions":len(selected),"errors":sum("error" in r for r in selected),
+            "citations_valid":sum(checks),"citations_total":len(checks),
+            "answer_correctness":"Pending manual adjudication"}
+        for key in ("recall_at_k","retrieval_seconds","inference_seconds"):
+            values=[r[key] for r in selected if r.get(key) is not None]
+            summary[mode][key]={"n":len(values),"mean":mean(values) if values else None}
+    write(args.output/"metrics.json",summary)
+    print(json.dumps(summary,indent=2))
 
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    sub=parser.add_subparsers(dest="command",required=True)
+    for name in ("validate","freeze","extract","rag"):
+        p=sub.add_parser(name)
+        p.add_argument("dataset",type=Path)
+        if name=="freeze":
+            p.add_argument("--reviewer",required=True)
+            p.add_argument("--notes",required=True)
+        if name in ("extract","rag"):
+            p.add_argument("output",type=Path)
+            p.add_argument("--split",choices=("development","heldout_draft"),required=True)
+            p.add_argument("--url",default=llm_url())
+            p.add_argument("--model",default=llm_model())
+            p.add_argument("--embedding-url",default="")
+            p.add_argument("--embedding-model",default="")
+            p.add_argument("--k",type=int,choices=range(1,11),default=5)
+            p.add_argument("--no-progress",action="store_true",help="Disable progress bars; retain per-meeting results")
+            p.add_argument("--external-server",action="store_true",help="Use a running local server without taking ownership")
+            p.add_argument("--binary",default=None,help="Override configured llama-server executable")
+            p.add_argument("--model-file",default=None,help="Override configured GGUF path")
+            p.add_argument("--startup-timeout",type=int,default=90,help="Managed startup timeout in seconds")
+    p=sub.add_parser("score")
+    p.add_argument("output",type=Path)
+    p.add_argument("review",type=Path)
+    args=parser.parse_args()
+    if args.command in ("validate","freeze"):
+        manifest,hashes=validate(args.dataset)
+        if args.command=="freeze":
+            if not args.reviewer.strip() or not args.notes.strip():
+                parser.error("Reviewer and review notes required")
+            write(args.dataset/"frozen_review.json",{"reviewer":args.reviewer,"notes":args.notes,
+                "reviewed_at":datetime.now(timezone.utc).isoformat(),"hashes":hashes})
+        print(json.dumps(manifest["summary"],indent=2))
+        print("Evidence offsets validated; semantic review is a separate human responsibility.")
+    elif args.command in ("extract","rag"):
+        if args.command=="rag" and args.split!="heldout_draft":
+            parser.error("Full-corpus RAG requires reviewed frozen dataset")
+        if args.startup_timeout < 1:
+            parser.error("Startup timeout must be positive")
+        checked(args.dataset,args.split)
+        if args.output.exists():
+            parser.error("Output directory exists; choose a new directory")
+        runtime = None
+        try:
+            with evaluation_runtime(args.url,args.model,
+                binary=args.binary or binary_path(), model_file=args.model_file or model_path(),
+                external=args.external_server,startup_timeout=args.startup_timeout,
+                log_directory=args.output.parent) as runtime:
+                args.runtime = runtime
+                args.url,args.model = runtime["url"],runtime["model"]
+                print(f"Preflight passed: {args.model} ({runtime['mode']})",flush=True)
+                if args.command=="rag" and args.embedding_url:
+                    from meeting_to_action.history import _base, _model, embeddings
+                    base = _base(args.embedding_url)
+                    args.embedding_model = _model(base,args.embedding_model)
+                    embeddings(base,args.embedding_model,["Local embedding preflight"])
+                (predict if args.command=="extract" else rag)(args)
+        except (OSError, ValueError, RuntimeError) as exc:
+            parser.exit(1,f"Evaluation stopped: {exc}\n")
+        finally:
+            if runtime is not None and args.output.is_dir():
+                write(args.output/"runtime_metrics.json",runtime)
+    else:
+        result=evaluate_semantic(read(args.output/"references.json"),read(args.output/"predictions.json"),read(args.review))
+        write(args.output/"semantic_metrics.json",result)
+        print(json.dumps(result,indent=2))
+
+if __name__=="__main__":
+    main()
