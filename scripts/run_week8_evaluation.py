@@ -86,7 +86,9 @@ def predict(args):
             detail = {"id":m["id"], "result":result}
         except Exception as exc:
             pred = {"id":m["id"], **{k:[] for k in KINDS}, "schema_valid":False}
-            detail = {"id":m["id"], "error":str(exc)}
+            detail = {"id":m["id"], "error":str(exc),
+                      "validation_attempts":getattr(exc,"validation_attempts",[]),
+                      "validation_segments":getattr(exc,"validation_segments",[])}
         detail.update(seconds=perf_counter()-started, characters=len(transcript))
         predictions.append(pred)
         details.append(detail)
@@ -98,6 +100,8 @@ def predict(args):
     write(args.output / "references.json", references)
     report = evaluate(references,predictions)
     report["failed_meetings"] = sum("error" in d for d in details)
+    from meeting_to_action.validation_metrics import validation_metrics
+    report.update(validation_metrics(details))
     report["latency"] = {label:{"n":len(values),"mean_seconds":mean(values) if values else None}
         for label,values in (("short",[d["seconds"] for d in details if d["characters"]<=24000]),
                              ("long",[d["seconds"] for d in details if d["characters"]>24000]))}
