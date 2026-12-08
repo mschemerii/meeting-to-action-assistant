@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from meeting_to_action.evidence import KINDS, TEXT_KEYS
 from meeting_to_action.llm_health import _json_request
+from meeting_to_action.progress import notify_progress
 
 STOP = set("a an the is are was were what which who when where why how did does do of to in on for and or with by from about we i you it this that will would could should can".split())
 REVIEW_SCHEMA = {"type":"object","properties":{"verdict":{"type":"string",
