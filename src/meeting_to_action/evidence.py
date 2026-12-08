@@ -64,17 +64,21 @@ def match_evidence(transcript: str, quotation: str) -> EvidenceMatch | None:
     """Locate quoted words with flexible whitespace, retaining source offsets."""
     if not isinstance(quotation, str) or not quotation.strip():
         return None
+    # Only one-to-one typographic equivalents: original offsets remain exact.
+    punctuation = str.maketrans({"’": "\u0027", "‘": "\u0027", "“": '"', "”": '"', "‐": "-", "‑": "-"})
+    normalized = transcript.translate(punctuation)
     candidates = [quotation.strip()]
     # Allow the model to add an unneeded speaker prefix, but never change words.
     without_label = re.sub(r"^[\w .'-]{1,60}:\s*", "", quotation.strip())
-    if without_label != candidates[0]:
+    # Never strip a real speaker identity or timestamp to make a false attribution match.
+    if without_label != candidates[0] and quotation.strip().lower().startswith("speaker:"):
         candidates.append(without_label)
     for candidate in candidates:
-        tokens = re.findall(r"\S+", candidate)
+        tokens = re.findall(r"\S+", candidate.translate(punctuation))
         if not tokens:
             continue
         pattern = r"\s+".join(re.escape(token) for token in tokens)
-        result = re.search(pattern, transcript)
+        result = re.search(pattern, normalized)
         if result:
             return EvidenceMatch(transcript[result.start():result.end()],
                                  result.start(), result.end())
