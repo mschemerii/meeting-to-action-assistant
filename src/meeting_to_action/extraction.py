@@ -95,17 +95,24 @@ def _extract_segment(transcript: str, base_url: str, model_id: str = "", *, segm
     for index in range(2):
         request = deepcopy(payload)
         if index:
-            # Only validator diagnostics are supplied, never reference labels or
-            # untrusted previous model text. Retry from the original transcript.
+            # Retry from original transcript without echoing untrusted output
+            # or exception strings into system instructions.
             request["messages"][0]["content"] += (
-                "\nCorrect the previous response: " + "; ".join(attempts[-1]["errors"])[:1000] +
-                ". Return all four arrays with exact fields and literal quotations. "
+                "\nCorrect the previous response: it failed validation. "
+                "Return all four arrays with exact fields and literal quotations. "
                 "Keep only independently supported operational outcomes.")
-        response = _json_request(base + "/chat/completions", request, timeout=180)
         attempt = {"attempt": index + 1, "json_valid": False, "structural_valid": False,
                    "complete": False, "evidence_valid": 0, "evidence_total": 0,
                    "errors": [], "raw": None}
         attempts.append(attempt)
+        try:
+            response = _json_request(base + "/chat/completions", request, timeout=180)
+        except RuntimeError as error:
+            attempt["errors"] = [str(error)]
+            last_error = error
+            # Transport failures are not structural errors. Never discard a
+            # usable earlier response just because a corrective call failed.
+            break
         try:
             choice = response["choices"][0]
             attempt["raw"] = choice["message"].get("content")
