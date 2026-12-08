@@ -8,6 +8,7 @@ from pathlib import Path
 from meeting_to_action.evidence import KINDS, TEXT_KEYS, validate_extraction, extraction_schema, structural_errors, match_evidence
 from meeting_to_action.semantic_checks import refine_verified
 from meeting_to_action.outcome_review import review_outcomes
+from meeting_to_action.progress import notify_progress
 from meeting_to_action.llm_health import _json_request, normalized_local_base_url
 
 SYSTEM_PROMPT = """Extract confirmed meeting outcomes from the entire transcript.
@@ -94,6 +95,8 @@ def _extract_segment(transcript: str, base_url: str, model_id: str = "", *, segm
     best = None
     last_error = None
     for index in range(2):
+        if index:
+            notify_progress("Corrective extraction retry")
         request = deepcopy(payload)
         if index:
             # Retry from original transcript without echoing untrusted output
@@ -290,6 +293,7 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, seman
         results.append((start,outcome))
     if progress:
         progress("Extraction", len(segments), len(segments))
+    notify_progress("Reconciling segments")
     verified,rejected,corrections,raw,duplicates = _reconcile_segments(results,transcript)
     result = {"model":selected,"verified":verified,"rejected":rejected,"schema_valid":not rejected,
             "raw":raw,"corrections":corrections,"segments":len(segments),"duplicates_removed":duplicates,
@@ -300,6 +304,7 @@ def extract_meeting(transcript: str, base_url: str, model_id: str = "", *, seman
 
 
 def _review_result(result, transcript, base_url, *, progress=None):
+    notify_progress("Semantic verification")
     before = result["verified"]
     reviewed, audit = review_outcomes(before, transcript, normalized_local_base_url(base_url), result["model"], request=_json_request, progress=progress)
     result["verified_before_semantic_review"] = before
