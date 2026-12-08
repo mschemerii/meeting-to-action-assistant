@@ -1,6 +1,7 @@
 """Count completed work, not estimated token generation."""
 import sys
 from time import monotonic
+from threading import Event, Lock, Thread
 
 
 class TerminalProgress:
@@ -13,11 +14,31 @@ class TerminalProgress:
         self.completed = 0
         self.active = False
         self.tty = self.stream.isatty()
+        self._lock = Lock()
+        self._stop = Event()
+        self._thread = None
+        self._detail = ""
+        self._stage = None
 
     def update(self, completed, detail="", *, stage=None):
         if not self.enabled:
             return
-        self.completed = completed
+        with self._lock:
+            self.completed = max(0, min(self.total, completed))
+            self._detail, self._stage = detail, stage
+            self._draw()
+            if self.tty and self._thread is None:
+                self._thread = Thread(target=self._heartbeat, daemon=True)
+                self._thread.start()
+
+    def _heartbeat(self):
+        while not self._stop.wait(1):
+            with self._lock:
+                if self.active:
+                    self._draw()
+
+    def _draw(self):
+        completed, detail, stage = self.completed, self._detail, self._stage
         fraction = completed / self.total if self.total else 1.0
         filled = int(24 * fraction)
         elapsed = int(monotonic() - self.started)
@@ -36,13 +57,18 @@ class TerminalProgress:
         self.stream.flush()
 
     def clear(self):
-        if self.active:
-            self.stream.write("\r\x1b[2K")
-            self.stream.flush()
-            self.active = False
+        with self._lock:
+            if self.active:
+                self.stream.write("\r\x1b[2K")
+                self.stream.flush()
+                self.active = False
 
     def close(self):
-        if self.active:
-            self.stream.write("\n")
-            self.stream.flush()
-            self.active = False
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join()
+        with self._lock:
+            if self.active:
+                self.stream.write("\n")
+                self.stream.flush()
+                self.active = False
