@@ -18,7 +18,7 @@ def run(kind,quote,verdict=None):
     items[kind]=[{key:quote,"evidence":quote,"start_char":0,"end_char":len(quote)}]
     def request(*args,**kwargs):
         if verdict is None: raise AssertionError("No inference expected")
-        return {"choices":[{"message":{"content":json.dumps(verdict)}}]}
+        return {"choices":[{"message":{"content":json.dumps({"reviews":[{"id":0,**verdict}]})}}]}
     return review_outcomes(items,quote,"http://localhost:8080/v1","mock",request=request)
 
 def test_existing_assignment_excluded():
