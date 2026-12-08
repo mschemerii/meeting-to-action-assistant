@@ -24,9 +24,9 @@ Run from the repository root in the activated Python environment:
     python -m pytest -q
     python scripts/run_week8_evaluation.py validate data/week8_synthetic
 
-Start the local model through the desktop application's existing runtime controls. Use the configured localhost endpoint and model. Run development extraction:
+Close the desktop application before running managed evaluation. The runner starts its own configured local llama.cpp server, verifies a completion, and shuts down its own process. Use --external-server only if intentionally using an already running local endpoint. Run development extraction with a fresh output directory:
 
-    python scripts/run_week8_evaluation.py extract data/week8_synthetic results/week8/development --split development
+    python scripts/run_week8_evaluation.py extract data/week8_synthetic results/week8/development_schema01 --split development
 
 Review the entire corpus and annotations against the original dialogue, including negative examples, cross-meeting status transitions, reporting expectations and evidence offsets. Record any corrections. Only after review, run:
 
@@ -62,6 +62,14 @@ Review historical answers separately against the expected answers. Literal citat
 - [ ] Test shutdown during active background work.
 - [ ] Record actual startup/shutdown time and memory/CPU/GPU observations.
 - [ ] Re-run compilation and regression after corrections.
+
+## Development validation baseline and remediation
+
+The user-reported macOS run at commit 188d940 passed 100 automated tests in 1.21 seconds. The six-meeting headless development run processed all six meetings successfully, with 53/53 retained evidence quotations valid, 3/6 meetings passing the legacy combined validation metric, exact-text F1 0.000, five short meetings averaging 6.49 seconds and one long meeting taking 46.49 seconds. These figures are baseline observations, not held-out scores or semantic accuracy.
+
+The extraction revision requests a JSON Schema through llama.cpp's JSON-object response format, validates all required fields independently of quotation matching, and permits at most one corrective generation per segment. Raw attempts, errors, selected attempt and validation diagnostics are recorded. The prompt distinguishes operational commitments and unresolved issues from routine dialogue. No reference annotations are supplied to inference.
+
+Compare first_pass_validation and final_validation, including structural_compliance_by_meeting, JSON compliance by segment, raw evidence validity and retry_audit. The legacy schema_compliance metric remains for comparison and combines structure and evidence rejection; retained evidence_validity alone does not measure rejected quotations. An empty structurally valid output is not evidence of semantic accuracy. Review actual prediction/reference pairs and record semantic scores before deciding whether the revision improved extraction. No new model-performance results are claimed until the new local run completes. Preserve all earlier outputs.
 
 ## Results pending
 
