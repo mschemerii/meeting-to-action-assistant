@@ -13,6 +13,7 @@ from statistics import mean
 
 from meeting_to_action.configuration import llm_url, llm_model, binary_path, model_path
 from meeting_to_action.evaluation_runtime import evaluation_runtime
+from meeting_to_action.terminal_progress import TerminalProgress
 from meeting_to_action.evidence import KINDS, TEXT_KEYS
 from meeting_to_action.evaluation import evaluate, evaluate_semantic
 from meeting_to_action.extraction import extract_meeting
@@ -75,13 +76,15 @@ def predict(args):
         "embedding_url": args.embedding_url, "embedding_model": args.embedding_model,
         "hashes": hashes, "runtime": args.runtime})
     predictions, references, details = [], [], []
-    for m in manifest["meetings"]:
-        if m["split"] != args.split:
-            continue
+    selected = [m for m in manifest["meetings"] if m["split"] == args.split]
+    progress = TerminalProgress("Meetings", len(selected), enabled=not args.no_progress)
+    for index, m in enumerate(selected):
+        progress.update(index, m["id"])
         transcript = (args.dataset / m["transcript"]).read_text(encoding="utf-8")
         started = perf_counter()
         try:
-            result = extract_meeting(transcript, args.url, args.model)
+            result = extract_meeting(transcript, args.url, args.model,
+                progress=lambda stage, done, total: progress.update(index, m["id"], stage=(stage, done, total)))
             pred = {"id":m["id"], **result["verified"], "schema_valid":result["schema_valid"]}
             detail = {"id":m["id"], "result":result}
         except Exception as exc:
@@ -95,7 +98,10 @@ def predict(args):
         # Labels are read only after prediction; never included in prompts.
         references.append({**read(args.dataset / m["annotation"]), "transcript":transcript})
         write(args.output / (m["id"] + ".json"), detail)
+        progress.clear()
         print(m["id"], round(detail["seconds"],2), "ERROR" if "error" in detail else "OK", flush=True)
+        progress.update(index+1, m["id"] + " finished")
+    progress.close()
     write(args.output / "predictions.json", predictions)
     write(args.output / "references.json", references)
     report = evaluate(references,predictions)
@@ -127,8 +133,10 @@ def rag(args):
         modes=[("lexical","")]
         if args.embedding_url:
             modes.append(("dense",args.embedding_url))
+        progress = TerminalProgress("RAG questions", len(modes)*len(questions), enabled=not args.no_progress)
         for mode,endpoint in modes:
             for q in questions:
+                progress.update(len(rows), f"{mode} {q['id']}")
                 row={"id":q["id"],"mode":mode,"question":q["question"]}
                 try:
                     result=answer_history(db,q["question"],args.url,args.model,embedding_url=endpoint,
@@ -143,7 +151,10 @@ def rag(args):
                 row["expected"]=q["expected"]
                 rows.append(row)
                 write(args.output/f"{mode}_{q['id']}.json",row)
+                progress.clear()
                 print(mode,q["id"],"ERROR" if "error" in row else "OK",flush=True)
+                progress.update(len(rows), f"{mode} {q['id']} finished")
+        progress.close()
     write(args.output/"predictions.json",rows)
     summary={}
     for mode,_ in modes:
@@ -175,6 +186,7 @@ def main():
             p.add_argument("--embedding-url",default="")
             p.add_argument("--embedding-model",default="")
             p.add_argument("--k",type=int,choices=range(1,11),default=5)
+            p.add_argument("--no-progress",action="store_true",help="Disable progress bars; retain per-meeting results")
             p.add_argument("--external-server",action="store_true",help="Use a running local server without taking ownership")
             p.add_argument("--binary",default=None,help="Override configured llama-server executable")
             p.add_argument("--model-file",default=None,help="Override configured GGUF path")
