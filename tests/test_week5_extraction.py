@@ -128,12 +128,13 @@ def test_wk5_04_mixed_statements_preserve_valid_decision_and_action(monkeypatch)
         if url.endswith("/models"):
             return {"data": [{"id": "model"}]}
         schema = data["response_format"]["schema"]
-        if "verdict" in schema["properties"]:
-            candidate = json.loads(data["messages"][1]["content"])
-            assert candidate["category"] in ("decisions", "action_items")
-            assert candidate["passages"]
-            review_calls.append(candidate)
-            result = {"verdict": "keep", "reason": "supported", "support_id": None}
+        if "reviews" in schema["properties"]:
+            candidates = json.loads(data["messages"][1]["content"])["candidates"]
+            for candidate in candidates:
+                assert candidate["category"] in ("decisions", "action_items")
+                assert candidate["passages"]
+                review_calls.append(candidate)
+            result = {"reviews":[{"id":candidate["id"],"verdict":"keep","reason":"supported","support_id":None} for candidate in candidates]}
         else:
             assert "independently" in data["messages"][0]["content"]
             result = expected
