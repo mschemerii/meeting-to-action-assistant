@@ -68,6 +68,14 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
         selected = _model(base, alias)
         vector = embeddings(base, selected, ['Local embedding preflight'])[0]
         return {'model': selected, 'dimensions': len(vector)}
+    def preflight(base, alias):
+        if not embedding:
+            return test_llm(base, alias)
+        from meeting_to_action.history import _model, embeddings
+        selected = _model(base, alias)
+        vector = embeddings(base, selected, ["Local embedding preflight"])[0]
+        return {"model": selected, "dimensions": len(vector)}
+
     if external:
         started = time.perf_counter()
         health = preflight(base, model_id)
@@ -85,12 +93,21 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
         size, readable, error = _inspect(Path(model_file).expanduser())
         status["model_available"] = readable and size > 1_000_000
         status["model_error"] = None if status["model_available"] else error or "Embedding GGUF too small"
+    if embedding:
+        candidate = Path(model_file).expanduser()
+        try:
+            with candidate.open("rb") as handle:
+                valid = handle.read(4) == b"GGUF"
+        except OSError:
+            valid = False
+        status["model_available"] = valid
+        status["model_error"] = None if valid else f"Missing or invalid embedding GGUF: {candidate}"
     if not status["model_available"] or not status["binary_available"]:
         raise RuntimeError("; ".join(status[k] for k in ("binary_error", "model_error") if status[k]))
     model_file = Path(model_file).expanduser().absolute()
     binary = Path(binary).expanduser().absolute()
     alias = (model_id or model_file.name) if embedding else model_file.name
-    if model_id and Path(model_id).name != alias:
+    if not embedding and model_id and Path(model_id).name != alias:
         raise ValueError(f"Requested model {model_id!r} does not match GGUF {alias!r}; supply matching --model and --model-file")
     _require_free_port(parts.port)
     base = f"http://127.0.0.1:{parts.port}/v1"
@@ -99,7 +116,7 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
     with tempfile.NamedTemporaryFile(prefix="llama-evaluation-", suffix=".log", dir=log_directory, delete=False) as log:
         record = {"mode": "managed", "url": base, "model": alias,
                   "model_file": str(model_file), "binary": str(binary),
-                  "context_size": 8192, "log": log.name, "role": "embedding" if embedding else "generation",
+                  "context_size": 8192, "log": log.name, "role": "embedding" if embedding else "generation", "role": "embedding" if embedding else "generation",
                   "startup_seconds": None, "preflight_seconds": None,
                   "shutdown_seconds": None}
         print(f"llama.cpp log: {log.name}", flush=True)
@@ -117,6 +134,8 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
             if process.poll() is not None:
                 raise RuntimeError("Owned llama-server exited during preflight")
             record["model"] = health["model"]
+            if embedding:
+                record["dimensions"] = health["dimensions"]
             if embedding:
                 record["dimensions"] = health["dimensions"]
             record["preflight_seconds"] = time.perf_counter()-started
