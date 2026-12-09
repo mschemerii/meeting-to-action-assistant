@@ -56,18 +56,19 @@ def _stop(process):
             process.wait(timeout=5)
 
 
+def server_arguments(model_file, port, alias, *, embedding=False):
+    """Shared launch contract for Qt and CLI process adapters."""
+    return ["--host", "127.0.0.1", "--port", str(port), "-m", str(model_file),
+            "-c", "8192", "--alias", alias] + (
+        ["--embedding", "--pooling", "cls", "-b", "8192", "-ub", "8192"]
+        if embedding else ["--jinja"])
+
+
 @contextmanager
 def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
                        startup_timeout=90, log_directory=None, embedding=False):
     """Yield verified model and timings; always reap only our own child."""
     base = _base(url)
-    def preflight(base, alias):
-        if not embedding:
-            return test_llm(base, alias)
-        from meeting_to_action.history import _model, embeddings
-        selected = _model(base, alias)
-        vector = embeddings(base, selected, ['Local embedding preflight'])[0]
-        return {'model': selected, 'dimensions': len(vector)}
     def preflight(base, alias):
         if not embedding:
             return test_llm(base, alias)
@@ -116,7 +117,7 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
     with tempfile.NamedTemporaryFile(prefix="llama-evaluation-", suffix=".log", dir=log_directory, delete=False) as log:
         record = {"mode": "managed", "url": base, "model": alias,
                   "model_file": str(model_file), "binary": str(binary),
-                  "context_size": 8192, "log": log.name, "role": "embedding" if embedding else "generation", "role": "embedding" if embedding else "generation",
+                  "context_size": 8192, "log": log.name, "role": "embedding" if embedding else "generation",
                   "startup_seconds": None, "preflight_seconds": None,
                   "shutdown_seconds": None}
         print(f"llama.cpp log: {log.name}", flush=True)
@@ -124,8 +125,7 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
         started = time.perf_counter()
         try:
             process = subprocess.Popen(
-                [str(binary), "--host", "127.0.0.1", "--port", str(parts.port),
-                 "-m", str(model_file), "-c", "8192", "--alias", alias] + (["--embedding", "--pooling", "cls", "-b", "8192", "-ub", "8192"] if embedding else ["--jinja"]),
+                [str(binary), *server_arguments(model_file, parts.port, alias, embedding=embedding)],
                 stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
             _wait_ready(process, base, alias, startup_timeout)
             record["startup_seconds"] = time.perf_counter()-started
@@ -134,8 +134,6 @@ def evaluation_runtime(url, model_id, *, binary, model_file, external=False,
             if process.poll() is not None:
                 raise RuntimeError("Owned llama-server exited during preflight")
             record["model"] = health["model"]
-            if embedding:
-                record["dimensions"] = health["dimensions"]
             if embedding:
                 record["dimensions"] = health["dimensions"]
             record["preflight_seconds"] = time.perf_counter()-started
