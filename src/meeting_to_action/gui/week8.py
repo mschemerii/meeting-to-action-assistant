@@ -62,7 +62,15 @@ class Week8Mixin:
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
-        return dialog.exec() == QDialog.DialogCode.Accepted
+        try:
+            return dialog.exec() == QDialog.DialogCode.Accepted
+        finally:
+            # Callers read field values after exec returns. Transfer ownership
+            # before the local dialog wrapper can destroy its child widgets.
+            for _, widget in fields:
+                form.removeWidget(widget)
+                widget.setParent(None)
+            dialog.deleteLater()
 
     @staticmethod
     def _fill_combo(combo, values, label, selected=None):
@@ -181,8 +189,25 @@ class Week8Mixin:
             if ok:
                 tasks.add_progress(action["database_path"],action["id"],note,kind=kind)
                 self.statusBar().showMessage("Note saved")
+                self._show_task_notes()
         except Exception as error:
             QMessageBox.warning(self,"Task note",str(error))
+
+    def _show_task_notes(self, *_):
+        self.task_notes.clear()
+        item = self.actions_list.currentItem()
+        if item is None:
+            return
+        action = item.data(0, Qt.ItemDataRole.UserRole)
+        if not action:
+            return
+        try:
+            notes = tasks.progress_notes(action["database_path"], action["id"])
+            self.task_notes.setPlainText("\n".join(
+                f"{'Next step' if n['kind']=='plan' else 'Progress'} | {n['created_at']} UTC: {n['note']}"
+                for n in notes) or "No progress notes or planned next steps.")
+        except Exception as error:
+            self.task_notes.setPlainText(str(error))
 
     def _refresh_task_tree(self):
         tree=self.actions_list
@@ -197,12 +222,14 @@ class Week8Mixin:
         org=tasks.organization(path)
         projects={p["id"]:p["name"] for p in org["projects"]}
         sprints={s["id"]:s["name"] for s in org["sprints"]}
+        self._fill_combo(self.action_project, org["projects"], "All projects", self.action_project.currentData())
+        self._fill_combo(self.action_sprint, [s for s in org["sprints"] if not self.action_project.currentData() or s["project_id"]==self.action_project.currentData()], "All sprints", self.action_sprint.currentData())
         rows={a["id"]:a for a in list_action_items(path)}
         children={}
         for a in rows.values():
             children.setdefault(a["parent_id"],[]).append(a)
         def matches(action):
-            return self.action_filter.currentText() in ("All", action["status"]) and all(
+            return (not self.action_project.currentData() or action["project_id"]==self.action_project.currentData()) and (not self.action_sprint.currentData() or action["sprint_id"]==self.action_sprint.currentData()) and self.action_filter.currentText() in ("All", action["status"]) and all(
                 field.text().strip().casefold() in str(action.get(name) or "").casefold()
                 for name,field in self.action_fields.items())
         visible={a["id"] for a in rows.values() if matches(a)}
@@ -212,7 +239,7 @@ class Week8Mixin:
             related=children.get(a["id"],[])
             progress=f"{sum(c['status']=='completed' for c in related)}/{len(related)}" if related else ""
             origin="Manual" if a["origin"]=="manual" else ("Extracted" if a["meeting_id"] else "Extracted (source deleted)")
-            item=QTreeWidgetItem([a["description"],a["status"].replace("_"," ").title(),a["owner"] or "Unassigned",
+            item=QTreeWidgetItem([("Subtask: " if a["parent_id"] else "Parent: ")+a["description"],a["status"].replace("_"," ").title(),a["owner"] or "Unassigned",
                                   a["due_date"] or "",projects.get(a["project_id"],""),sprints.get(a["sprint_id"],""),origin,progress])
             item.setData(0,Qt.ItemDataRole.UserRole,a)
             item.setToolTip(0,a["description"])
@@ -230,7 +257,7 @@ class Week8Mixin:
                     parent.addChild(item)
                     if child["id"]==selected:
                         selected_item=item
-            parent.setExpanded(ident in expanded or (ident in context and ident not in visible) or
+            parent.setExpanded(bool(children.get(ident)) or ident in expanded or (ident in context and ident not in visible) or
                                (selected_item is not None and selected_item is not parent))
             if selected_item is not None:
                 tree.setCurrentItem(selected_item)
@@ -240,9 +267,9 @@ class Week8Mixin:
             QApplication.clipboard().setText(content)
             self.statusBar().showMessage("Copied to clipboard")
             return
-        suffix=".pdf" if format_=="pdf" else ".md"
+        suffix={"pdf":".pdf","csv":".csv"}.get(format_,".md")
         filename,_=QFileDialog.getSaveFileName(self,"Export document",default_name+suffix,
-                                              "PDF (*.pdf)" if format_=="pdf" else "Markdown (*.md)")
+                                              {"pdf":"PDF (*.pdf)","csv":"CSV (*.csv)"}.get(format_,"Markdown (*.md)"))
         if not filename:
             return
         path=Path(filename)
@@ -347,7 +374,8 @@ class Week8Mixin:
         layout.addWidget(self.report_output,1)
         self._button_row(layout,(("Copy Report",lambda: self._export_report("clipboard")),
                                  ("Export Markdown",lambda: self._export_report("markdown")),
-                                 ("Export PDF",lambda: self._export_report("pdf"))))
+                                 ("Export PDF",lambda: self._export_report("pdf")),
+                                 ("Export CSV",lambda: self._export_report("csv"))))
         self.pages.addWidget(page)
         self._report_org={"projects":[],"sprints":[]}
 
@@ -401,11 +429,14 @@ class Week8Mixin:
                 start=date.fromisoformat(self.report_start.text().strip())
             path=self._path()
             self.report_output.clear()
+            self._report_csv = ""
             def operation():
                 result=reporting.report(path,str(start),str(end),owner=owner,project_id=project_id,sprint_id=sprint_id)
-                return reporting.markdown(result,kind)
+                rows = [{**t, "status": t["status_as_of"], "project_id": t["project_as_of"], "sprint_id": t["sprint_as_of"]} for t in result["tasks"]]
+                return reporting.markdown(result,kind), reporting.tasks_csv(rows)
             def show(result):
-                self.report_output.setPlainText(result)
+                content, self._report_csv = result
+                self.report_output.setPlainText(content)
                 self.report_status.setText("Report generated from recorded data. Exports use this snapshot.")
             self._run_operation(operation,self.generate_report_button,self.report_status,show)
         except Exception as error:
@@ -416,7 +447,7 @@ class Week8Mixin:
             content=self.report_output.toPlainText()
             if not content:
                 raise ValueError("Generate a report first.")
-            self._export_text(content,format_,"status-report")
+            self._export_text(self._report_csv if format_=="csv" else content,format_,"status-report")
         except Exception as error:
             QMessageBox.warning(self,"Report export",str(error))
 
