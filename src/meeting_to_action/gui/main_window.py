@@ -24,7 +24,7 @@ from meeting_to_action.storage import (
 )
 from meeting_to_action.ingestion import read_transcript
 from meeting_to_action.extraction import extract_meeting
-from meeting_to_action.history import answer_history
+from meeting_to_action.history import answer_history, task_lookup, conservative_question_answer
 from meeting_to_action.gui.week8 import Week8Mixin
 from meeting_to_action import tasks
 
@@ -183,6 +183,11 @@ class MainWindow(QMainWindow, Week8Mixin):
             self.action_fields[name] = field
             field.textChanged.connect(self._refresh_actions)
         self.action_filter.currentTextChanged.connect(self._refresh_actions)
+        self.action_project, self.action_sprint = QComboBox(), QComboBox()
+        filters.addRow("Project", self.action_project)
+        filters.addRow("Sprint", self.action_sprint)
+        self.action_project.currentIndexChanged.connect(self._refresh_actions)
+        self.action_sprint.currentIndexChanged.connect(self._refresh_actions)
         layout.addLayout(filters)
         self.actions_list = QTreeWidget()
         self.actions_list.setHeaderLabels(["Task / Subtask","Status","Owner","Deadline","Project","Sprint","Origin","Children done"])
@@ -199,6 +204,12 @@ class MainWindow(QMainWindow, Week8Mixin):
         controls.addWidget(history)
         layout.addLayout(controls)
         self._build_task_management_controls(layout)
+        self.task_notes = QPlainTextEdit()
+        self.task_notes.setReadOnly(True)
+        self.task_notes.setMaximumHeight(100)
+        layout.addWidget(QLabel("Selected task — progress and planned next steps"))
+        layout.addWidget(self.task_notes)
+        self.actions_list.currentItemChanged.connect(self._show_task_notes)
         layout.addWidget(QLabel("Expand parents to see subtasks. Double-click an extracted action to inspect its source evidence."))
         self.pages.addWidget(page)
 
@@ -213,6 +224,15 @@ class MainWindow(QMainWindow, Week8Mixin):
         self.history_mode.setCurrentIndex(1 if settings().value("history/default_mode", "lexical") == "dense" else 0)
         layout.addWidget(QLabel("Retrieval method (this search)"))
         layout.addWidget(self.history_mode)
+        save_default = QPushButton("Save selected retrieval as default")
+        def save_retrieval():
+            prefs = settings()
+            prefs.setValue("history/default_mode", self.history_mode.currentData())
+            prefs.sync()
+            self.default_retrieval.setCurrentIndex(self.history_mode.currentIndex())
+            self.history_status.setText("Default retrieval saved." if prefs.status() == prefs.Status.NoError else "Unable to save retrieval preference.")
+        save_default.clicked.connect(save_retrieval)
+        layout.addWidget(save_default)
         self.history_button = QPushButton("Search and Answer")
         self.history_button.clicked.connect(self._search_history)
         self.history_query.returnPressed.connect(self._search_history)
@@ -230,7 +250,7 @@ class MainWindow(QMainWindow, Week8Mixin):
         self.pages.addWidget(page)
 
     def _search_history(self):
-        if self._closing or not self._managed_model_ready or not self.history_button.isEnabled():
+        if self._closing or not self.history_button.isEnabled():
             return
         query = self.history_query.text().strip()
         if not query:
@@ -244,16 +264,24 @@ class MainWindow(QMainWindow, Week8Mixin):
         binary = self.binary_input.text().strip()
         self.history_results.clear()
         self.history_sources.clear()
+        ready = self._managed_model_ready
         def operation():
+            recorded = task_lookup(path, query)
+            if recorded is not None:
+                return recorded
+            if not ready:
+                raise RuntimeError("Start the local generation model for transcript questions. Recorded task assignment searches work without AI.")
             if mode == "lexical":
-                return answer_history(path, query, endpoint, model)
+                return conservative_question_answer(query, answer_history(path, query, endpoint, model))
             with evaluation_runtime("http://127.0.0.1:8081/v1", "",
                     binary=binary, model_file=embedding_file, embedding=True) as runtime:
-                return answer_history(path, query, endpoint, model,
-                    embedding_url=runtime["url"], embedding_model=runtime["model"])
+                return conservative_question_answer(query, answer_history(path, query, endpoint, model,
+                    embedding_url=runtime["url"], embedding_model=runtime["model"]))
         def show(result):
             self.history_status.setText(f"Retrieval: {result['mode']}; {len(result['sources'])} passages.")
-            lines = [result["answer"], "", "Retrieved source passages:"]
+            lines = [result["answer"]]
+            if result["sources"]:
+                lines.extend(["", "Retrieved source passages:"])
             for source in result["sources"]:
                 lines.extend([f"[{source['citation']}] {source['title']} | meeting {source['meeting_id']} | characters {source['start_char']}–{source['end_char']}", source["content"], ""])
             self.history_results.setPlainText("\n".join(lines))
@@ -420,7 +448,7 @@ class MainWindow(QMainWindow, Week8Mixin):
             if self._closing:
                 return
             button.setEnabled(True)
-            if button in (self.test_llm_button, self.process_button, self.history_button):
+            if button in (self.test_llm_button, self.process_button):
                 button.setEnabled(self._managed_model_ready)
             if error is not None:
                 label.setText("Failed: " + error)
@@ -564,8 +592,11 @@ class MainWindow(QMainWindow, Week8Mixin):
 
     def _set_ai_ready(self, ready):
         self._managed_model_ready = ready
-        for button in (self.test_llm_button, self.process_button, self.history_button):
+        for button in (self.test_llm_button, self.process_button):
             button.setEnabled(ready and not self._closing)
+        if not self._closing and not self._workers:
+            self.history_button.setEnabled(True)
+            self.import_button.setEnabled(True)
 
     def _show_progress(self, title, message):
         self._hide_progress()
