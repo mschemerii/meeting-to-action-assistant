@@ -137,11 +137,14 @@ def rag(args):
         for mode,endpoint in modes:
             for q in questions:
                 progress.update(len(rows), f"{mode} {q['id']}")
-                row={"id":q["id"],"mode":mode,"question":q["question"]}
+                row={"id":q["id"],"mode":mode,"requested_mode":mode,"question":q["question"]}
                 try:
                     result=answer_history(db,q["question"],args.url,args.model,embedding_url=endpoint,
                         embedding_model=args.embedding_model,limit=args.k)
                     row.update(result)
+                    expected_mode="local embeddings" if mode=="dense" else "lexical cosine"
+                    if result.get("mode")!=expected_mode:
+                        raise ValueError("Retrieval backend differs from requested experiment")
                     relevant=q["relevant"]
                     row["recall_at_k"]=sum(any(s["meeting_id"]==ids[mid] and quote in s["content"] for s in result["sources"]) for mid,quote in relevant)/len(relevant) if relevant else None
                     row["citation_checks"]=[get_meeting(db,e["meeting_id"])["transcript_text"][e["start_char"]:e["end_char"]]==e["quote"] for e in result["excerpts"]]
@@ -156,18 +159,41 @@ def rag(args):
                 progress.update(len(rows), f"{mode} {q['id']} finished")
         progress.close()
     write(args.output/"predictions.json",rows)
-    summary={}
-    for mode,_ in modes:
-        selected=[r for r in rows if r["mode"]==mode]
-        checks=[v for r in selected for v in r.get("citation_checks",[])]
-        summary[mode]={"questions":len(selected),"errors":sum("error" in r for r in selected),
-            "citations_valid":sum(checks),"citations_total":len(checks),
-            "answer_correctness":"Pending manual adjudication"}
-        for key in ("recall_at_k","retrieval_seconds","inference_seconds"):
-            values=[r[key] for r in selected if r.get(key) is not None]
-            summary[mode][key]={"n":len(values),"mean":mean(values) if values else None}
+    summary=summarize_rag(rows,[mode for mode,_ in modes])
     write(args.output/"metrics.json",summary)
     print(json.dumps(summary,indent=2))
+
+
+def summarize_rag(rows, modes):
+    """Preserve requested experiment identity separately from backend mode."""
+    aliases={"lexical":"lexical","lexical cosine":"lexical",
+             "dense":"dense","local embeddings":"dense"}
+    grouped={mode:[] for mode in modes}
+    seen=set()
+    for row in rows:
+        mode=row.get("requested_mode") or aliases.get(row.get("mode"))
+        if mode not in grouped:
+            raise ValueError(f"Unexpected retrieval mode: {mode}")
+        key=(mode,row["id"])
+        if key in seen:
+            raise ValueError(f"Duplicate RAG result: {key}")
+        seen.add(key)
+        grouped[mode].append(row)
+    summary={}
+    for mode,selected in grouped.items():
+        if not selected:
+            raise ValueError(f"No question results for {mode}")
+        checks=[v for r in selected for v in r.get("citation_checks",[])]
+        summary[mode]={"questions":len(selected),"errors":sum("error" in r for r in selected),
+            "backend_modes":sorted({r["mode"] for r in selected if "error" not in r}),
+            "citations_valid":sum(checks),"citations_total":len(checks),
+            "abstentions":sum(r.get("abstained",False) for r in selected),
+            "answer_correctness":"Pending manual adjudication"}
+        for key in ("recall_at_k","retrieval_seconds","inference_seconds"):
+            values=[r[key] for r in selected if "error" not in r and r.get(key) is not None]
+            summary[mode][key]={"n":len(values),"mean":mean(values) if values else None}
+    return summary
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -191,6 +217,8 @@ def main():
             p.add_argument("--binary",default=None,help="Override configured llama-server executable")
             p.add_argument("--model-file",default=None,help="Override configured GGUF path")
             p.add_argument("--startup-timeout",type=int,default=90,help="Managed startup timeout in seconds")
+    p=sub.add_parser("summarize-rag",help="Rebuild metrics from an existing run without inference")
+    p.add_argument("output",type=Path)
     p=sub.add_parser("score")
     p.add_argument("output",type=Path)
     p.add_argument("review",type=Path)
@@ -232,6 +260,13 @@ def main():
         finally:
             if runtime is not None and args.output.is_dir():
                 write(args.output/"runtime_metrics.json",runtime)
+    elif args.command=="summarize-rag":
+        rows=read(args.output/"predictions.json")
+        info=read(args.output/"run_info.json")
+        modes=["lexical","dense"] if info.get("embedding_url") else ["lexical"]
+        result=summarize_rag(rows,modes)
+        write(args.output/"metrics_corrected.json",result)
+        print(json.dumps(result,indent=2))
     else:
         result=evaluate_semantic(read(args.output/"references.json"),read(args.output/"predictions.json"),read(args.review))
         write(args.output/"semantic_metrics.json",result)
