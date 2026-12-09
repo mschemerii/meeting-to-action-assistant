@@ -118,3 +118,7 @@ A bounded format-recovery revision (ca96de6, regression tests de01b7b) adds JSON
     python scripts/run_week8_evaluation.py rag data/week8_synthetic_reviewed results/week8/rag_comparison02 --split heldout_draft --embedding-url http://127.0.0.1:8081/v1 --embedding-model local-embed-v1
 
 Run with the separate local embedding server available and the desktop closed. The chat server is managed by the evaluation runner. No extraction tuning against held-out labels or merge is authorized.
+
+## Managed dual-model CLI acceptance
+
+At revision 5fc5bac the student reported 136 passing tests in 1.22 seconds and successful automatic startup and preflight of Qwen3.5-4B-Q4_K_M.gguf and bge-small-en-v1.5-q8_0.gguf using the --dense option. All 28 question runs completed without errors in approximately 36 seconds. Lexical/dense recall@5 was 52.78%/29.86% (12 answerable questions each); literal citation validity was 15/15 and 12/12; mean retrieval latency was 23.24/273.12 ms; mean inference latency was 1.229/1.114 s; abstentions were 2/4. These are user-reported terminal results from the same corpus, not independent validation. Semantic correctness and actual shutdown timings require review of the saved artifacts. CLI startup and readiness are verified; desktop integration and process cleanup acceptance remain separate tasks.
