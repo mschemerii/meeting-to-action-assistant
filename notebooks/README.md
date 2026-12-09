@@ -2,7 +2,15 @@
 
 **Michael Schemer — Maryville University**
 
-The notebooks preserve early experiments. Week 5's executable ingestion and extraction pipeline is in the Python package, with evaluation fixtures under `data/` and a command-line benchmark runner.
+## Final project submission
+
+**[Meeting-to-Action Assistant — Final Capstone Notebook](Meeting_to_Action_Assistant_Final_Capstone.ipynb)**
+
+This is the primary submission notebook for the DSCI 598 capstone project, due December 13, 2026. It consolidates the summary report, dataset analysis, model comparison and selection, extraction implementation, evaluation, historical search/RAG analysis, technical challenges, and conclusions into one notebook. Archived results are distinguished from pending live and held-out evaluations.
+
+## Supporting research notebooks
+
+The notebooks below preserve early experiments and provide supporting historical context; they are not the primary submission. Week 5's executable ingestion and extraction pipeline is in the Python package, with evaluation fixtures under `data/` and a command-line benchmark runner.
 
 | Notebook | Purpose |
 |---|---|
