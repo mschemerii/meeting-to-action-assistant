@@ -16,7 +16,8 @@ from meeting_to_action.configuration import (
     database_path, llm_model, llm_url, model_path, binary_path, settings,
 )
 from meeting_to_action.llm_health import test_llm, normalized_local_base_url, wait_for_local_model
-from meeting_to_action.local_runtime import runtime_status
+from meeting_to_action.local_runtime import runtime_status, default_models_dir
+from meeting_to_action.evaluation_runtime import evaluation_runtime, server_arguments
 from meeting_to_action.storage import (
     database_health, initialize_database, import_meeting, list_meetings, get_meeting,
     get_extraction, list_action_items, save_extraction, set_processing_status, change_action_status, action_history
@@ -206,17 +207,17 @@ class MainWindow(QMainWindow, Week8Mixin):
         self.history_query = QLineEdit()
         self.history_query.setPlaceholderText("Ask about previous meetings")
         layout.addWidget(self.history_query)
-        self.history_embedding = QLineEdit()
-        self.history_embedding.setPlaceholderText("Optional local embedding API (e.g. http://127.0.0.1:8081/v1)")
-        layout.addWidget(self.history_embedding)
-        self.history_embedding_model = QLineEdit()
-        self.history_embedding_model.setPlaceholderText("Optional embedding model ID (blank = first advertised)")
-        layout.addWidget(self.history_embedding_model)
+        self.history_mode = QComboBox()
+        self.history_mode.addItem("Lexical — keyword matching", "lexical")
+        self.history_mode.addItem("Dense — semantic similarity", "dense")
+        self.history_mode.setCurrentIndex(1 if settings().value("history/default_mode", "lexical") == "dense" else 0)
+        layout.addWidget(QLabel("Retrieval method (this search)"))
+        layout.addWidget(self.history_mode)
         self.history_button = QPushButton("Search and Answer")
         self.history_button.clicked.connect(self._search_history)
         self.history_query.returnPressed.connect(self._search_history)
         layout.addWidget(self.history_button)
-        self.history_status = QLabel("Uses lexical retrieval unless an embedding endpoint is supplied.")
+        self.history_status = QLabel("Lexical needs no embedding model. Dense starts a local embedding server automatically.")
         self.history_status.setWordWrap(True)
         layout.addWidget(self.history_status)
         self.history_results = QPlainTextEdit()
@@ -238,12 +239,18 @@ class MainWindow(QMainWindow, Week8Mixin):
         path = self.database_input.text()
         endpoint = self.llm_url_input.text()
         model = self.llm_model_input.text()
-        embedding = self.history_embedding.text().strip()
-        embedding_model = self.history_embedding_model.text().strip()
+        mode = self.history_mode.currentData()
+        embedding_file = self.embedding_path_input.text().strip()
+        binary = self.binary_input.text().strip()
         self.history_results.clear()
         self.history_sources.clear()
         def operation():
-            return answer_history(path, query, endpoint, model, embedding_url=embedding, embedding_model=embedding_model)
+            if mode == "lexical":
+                return answer_history(path, query, endpoint, model)
+            with evaluation_runtime("http://127.0.0.1:8081/v1", "",
+                    binary=binary, model_file=embedding_file, embedding=True) as runtime:
+                return answer_history(path, query, endpoint, model,
+                    embedding_url=runtime["url"], embedding_model=runtime["model"])
         def show(result):
             self.history_status.setText(f"Retrieval: {result['mode']}; {len(result['sources'])} passages.")
             lines = [result["answer"], "", "Retrieved source passages:"]
@@ -255,6 +262,8 @@ class MainWindow(QMainWindow, Week8Mixin):
                 item.setData(Qt.ItemDataRole.UserRole, {**source, "database_path": str(Path(path).expanduser().resolve())})
                 self.history_sources.addItem(item)
         self._run_operation(operation, self.history_button, self.history_status, show)
+        if mode == "dense":
+            self.history_status.setText("Starting local embedding model and searching…")
 
     def _navigate_history_source(self, item):
         source = item.data(Qt.ItemDataRole.UserRole)
@@ -368,6 +377,28 @@ class MainWindow(QMainWindow, Week8Mixin):
         layout.addWidget(runtime)
 
 
+        retrieval_group = QGroupBox("Historical retrieval")
+        retrieval_form = QFormLayout(retrieval_group)
+        self.default_retrieval = QComboBox()
+        self.default_retrieval.addItem("Lexical", "lexical")
+        self.default_retrieval.addItem("Dense", "dense")
+        self.default_retrieval.setCurrentIndex(self.history_mode.currentIndex())
+        from meeting_to_action.configuration import _asset_path
+        default_embedding = default_models_dir() / "bge-small-en-v1.5-q8_0.gguf"
+        saved_embedding = str(settings().value("history/embedding_path", str(default_embedding)))
+        self.embedding_path_input = QLineEdit(_asset_path(saved_embedding, "model", default_embedding))
+        browse_embedding = QPushButton("Browse embedding GGUF…")
+        def choose_embedding():
+            filename, _ = QFileDialog.getOpenFileName(self, "Select embedding GGUF", self.embedding_path_input.text(), "GGUF (*.gguf)")
+            if filename:
+                self.embedding_path_input.setText(filename)
+        browse_embedding.clicked.connect(choose_embedding)
+        retrieval_form.addRow("Default method:", self.default_retrieval)
+        retrieval_form.addRow("Embedding GGUF:", self.embedding_path_input)
+        retrieval_form.addRow(browse_embedding)
+        retrieval_form.addRow(QLabel("Dense starts port 8081 on demand and stops after each search."))
+        layout.addWidget(retrieval_group)
+
         self.save_button = QPushButton("Save Configuration")
         self.save_button.clicked.connect(self._save_configuration)
         layout.addWidget(self.save_button)
@@ -424,9 +455,12 @@ class MainWindow(QMainWindow, Week8Mixin):
             saved.setValue("llm/model_id", self.llm_model_input.text().strip())
             saved.setValue("llm/model_path", portable_path(self.model_path_input.text().strip()))
             saved.setValue("llm/binary_path", portable_path(self.binary_input.text().strip()))
+            saved.setValue("history/default_mode", self.default_retrieval.currentData())
+            saved.setValue("history/embedding_path", portable_path(self.embedding_path_input.text().strip()))
             saved.sync()
             if saved.status() != saved.Status.NoError:
                 raise RuntimeError("Unable to save application preferences.")
+            self.history_mode.setCurrentIndex(self.default_retrieval.currentIndex())
             self.statusBar().showMessage("Configuration saved")
         except (ValueError, RuntimeError) as error:
             QMessageBox.warning(self, "Invalid configuration", str(error))
@@ -587,8 +621,7 @@ class MainWindow(QMainWindow, Week8Mixin):
                             f"Loading model: {model.name}\nServer: {self._endpoint}\nStarting process…")
         self.runtime_status.setText("Starting " + model.name)
         self.llama_process.start(str(Path(self.binary_input.text()).expanduser()),
-            ["--host", "127.0.0.1", "--port", str(port), "-m", str(model),
-             "-c", "8192", "--jinja", "--alias", model.name])
+            server_arguments(model, port, model.name))
 
     def _llama_started(self):
         if self._stopping or self._closing:
