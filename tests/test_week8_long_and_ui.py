@@ -113,3 +113,43 @@ def test_desktop_hierarchy_reports_and_dashboard(tmp_path,qt_app,monkeypatch):
         assert "Subtasks" in window.dashboard_output.toPlainText()
     finally:
         window.close()
+
+
+def test_real_modal_form_preserves_input_widgets(qt_app):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QLineEdit, QApplication, QDialog
+    from meeting_to_action.gui.main_window import MainWindow
+    window = MainWindow()
+    try:
+        field = QLineEdit()
+        def accept():
+            dialog = QApplication.activeModalWidget()
+            assert isinstance(dialog, QDialog)
+            field.setText("Desktop acceptance")
+            dialog.accept()
+        QTimer.singleShot(0, accept)
+        assert window._form("Test form", [("Name", field)])
+        assert field.text() == "Desktop acceptance"
+    finally:
+        window.close()
+
+
+def test_recorded_owner_lookup_without_model(tmp_path):
+    from meeting_to_action.history import task_lookup
+    db = initialize_database(tmp_path/"lookup.sqlite3")
+    tasks.create_task(db,"Implement durable retry coordinator","Michael","2026-09-18")
+    tasks.create_task(db,"Review design","Sarah")
+    result = task_lookup(db,"What tasks are assigned to Michael?")
+    assert result["mode"] == "recorded task database"
+    assert "Implement durable retry coordinator" in result["answer"]
+    assert "2026-09-18" in result["answer"]
+    assert "Review design" not in result["answer"]
+    assert task_lookup(db,"What was discussed?") is None
+
+
+def test_unrelated_approval_evidence_is_not_an_answer():
+    from meeting_to_action.history import conservative_question_answer
+    result = {"answer":"No change of broker is approved.", "excerpts":[{"quote":"No change of broker is approved."}], "sources":[{"citation":1}]}
+    checked = conservative_question_answer("Was a lunar mining project approved?",result)
+    assert checked["answer"].startswith("Unknown")
+    assert not checked["excerpts"] and not checked["sources"]
