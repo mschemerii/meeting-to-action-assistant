@@ -112,3 +112,34 @@ def test_forced_shutdown_reaps_child():
     child.wait = wait
     runtime._stop(child)
     assert child.terminated and child.killed and child.waited
+
+
+def test_shared_launch_contract():
+    generation=runtime.server_arguments("chat.gguf",8080,"chat")
+    dense=runtime.server_arguments("embed.gguf",8081,"embed",embedding=True)
+    assert "--jinja" in generation and "--embedding" not in generation
+    assert "--embedding" in dense and "--jinja" not in dense
+    assert dense[dense.index("--pooling")+1]=="cls"
+    assert dense[dense.index("--port")+1]=="8081"
+
+
+@pytest.mark.parametrize("fail_search",[False,True])
+def test_embedding_scope_cleans_up(managed,monkeypatch,fail_search):
+    from meeting_to_action import history
+    child,options=managed
+    options["model_file"].write_bytes(b"GGUF")
+    monkeypatch.setattr(history,"_model",lambda base,alias:alias)
+    monkeypatch.setattr(history,"embeddings",lambda *a:[[1.0,0.0]])
+    def search():
+        with runtime.evaluation_runtime("http://127.0.0.1:8081/v1","model.gguf",embedding=True,**options) as record:
+            assert record["role"]=="embedding"
+            assert record["dimensions"]==2
+            if fail_search:
+                raise ValueError("search failed")
+        assert record["shutdown_seconds"] is not None
+    if fail_search:
+        with pytest.raises(ValueError,match="search failed"):
+            search()
+    else:
+        search()
+    assert child.terminated and child.waited
