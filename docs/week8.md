@@ -88,3 +88,33 @@ Aggregate counts match the preceding semantic run; this does not prove identical
 Held-out precision/recall/F1, owner/deadline accuracy, semantic duplicate and unsupported commitment rates, RAG answer correctness, report comparison against the synthetic task ledger, live performance and desktop acceptance are not yet measured. Do not substitute the historical four-transcript development score of 1.000 for independent evaluation.
 
 Final pull request, merge and academic submission require the student's explicit action.
+
+
+## December 9 — Comparative RAG evaluation
+
+The archived rag_comparison01 run compared lexical cosine and local embeddings over the same 14 questions, using the complete 24-meeting synthetic longitudinal corpus. The original aggregate summary and saved predictions were inspected. At commit dd426a0, the student reported 134 passing tests and reconstructed the earlier lexical summary without rerunning inference. The comparison yielded:
+
+| Metric | Lexical | Dense |
+|---|---:|---:|
+| Attempted questions | 14 | 14 |
+| Successful processing | 14 | 13 |
+| Recall@5 (answerable cases with recorded recall) | 52.78% (12) | 29.55% (11) |
+| Mean retrieval latency | 23.36 ms | 285.17 ms |
+| Mean answer inference latency | 1.27 s | 1.11 s |
+| Literal citation validity | 14/14 | 10/10 |
+| Correct abstentions on unsupported questions | 1/2 | 2/2 |
+| Strict AI-assisted semantic answer accuracy | 6/14 (42.86%) | 4/14 (28.57%) |
+| Partial answers | 4 | 3 |
+| Incorrect non-partial answers | 4 | 6 |
+| Processing errors | 0 | 1 |
+
+The semantic rubric requires the full expected meaning supported by the selected quotation and its cited speaker context, or a correct abstention. Partial answers and processing failures receive no credit; extra accurate but irrelevant context does not negate a complete answer. The 28-case review is AI-assisted and requires student confirmation; it is not independently human-validated. Speaker context was used for first-person commitments where the answer quotation omitted the speaker. The dense cross-03 case failed with malformed JSON during generation. Treating the missing recall value as zero yields 27.08% end-to-end dense recall over 12 answerable cases; this is a conservative failure-adjusted measure, not measured retrieval-only recall.
+
+Lexical retrieval was stronger on this corpus and configuration. Dense latency includes initial embedding-cache construction and is not a controlled warm-cache comparison. Neither method reliably answered multi-meeting questions in full. Literal citation validity does not establish semantic relevance or completeness. Keep lexical as default and dense optional; avoid broad claims of superiority beyond this synthetic corpus and configuration.
+
+A bounded format-recovery revision (ca96de6, regression tests de01b7b) adds JSON schema constraints and one retry for malformed/truncated answer generation while retaining exact citation checks and explicit failure on persistent malformed output. The revised behavior requires local regression testing and a fresh comparative run; original results must be retained and identified as pre-correction. Do not treat a corrective rerun on the same corpus as independent validation.
+
+    python -m pytest -q
+    python scripts/run_week8_evaluation.py rag data/week8_synthetic_reviewed results/week8/rag_comparison02 --split heldout_draft --embedding-url http://127.0.0.1:8081/v1 --embedding-model local-embed-v1
+
+Run with the separate local embedding server available and the desktop closed. The chat server is managed by the evaluation runner. No extraction tuning against held-out labels or merge is authorized.
