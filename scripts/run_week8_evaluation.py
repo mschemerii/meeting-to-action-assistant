@@ -211,6 +211,9 @@ def main():
             p.add_argument("--model",default=llm_model())
             p.add_argument("--embedding-url",default="")
             p.add_argument("--embedding-model",default="")
+            p.add_argument("--dense",action="store_true",help="Compare lexical and managed local dense retrieval")
+            p.add_argument("--embedding-file",type=Path,default=Path("models/bge-small-en-v1.5-q8_0.gguf"))
+            p.add_argument("--external-embedding-server",action="store_true")
             p.add_argument("--k",type=int,choices=range(1,11),default=5)
             p.add_argument("--no-progress",action="store_true",help="Disable progress bars; retain per-meeting results")
             p.add_argument("--external-server",action="store_true",help="Use a running local server without taking ownership")
@@ -240,26 +243,35 @@ def main():
         checked(args.dataset,args.split)
         if args.output.exists():
             parser.error("Output directory exists; choose a new directory")
+        from contextlib import ExitStack
+        if args.dense and not args.embedding_url:
+            args.embedding_url="http://127.0.0.1:8081/v1"
         runtime = None
+        embedding_runtime = None
         try:
-            with evaluation_runtime(args.url,args.model,
+            with ExitStack() as stack:
+                runtime = stack.enter_context(evaluation_runtime(args.url,args.model,
                 binary=args.binary or binary_path(), model_file=args.model_file or model_path(),
                 external=args.external_server,startup_timeout=args.startup_timeout,
-                log_directory=args.output.parent) as runtime:
+                log_directory=args.output.parent))
                 args.runtime = runtime
                 args.url,args.model = runtime["url"],runtime["model"]
                 print(f"Preflight passed: {args.model} ({runtime['mode']})",flush=True)
                 if args.command=="rag" and args.embedding_url:
-                    from meeting_to_action.history import _base, _model, embeddings
-                    base = _base(args.embedding_url)
-                    args.embedding_model = _model(base,args.embedding_model)
-                    embeddings(base,args.embedding_model,["Local embedding preflight"])
+                    embedding_runtime = stack.enter_context(evaluation_runtime(args.embedding_url,args.embedding_model,
+                        binary=args.binary or binary_path(), model_file=args.embedding_file,
+                        external=args.external_embedding_server, startup_timeout=args.startup_timeout,
+                        log_directory=args.output.parent, embedding=True))
+                    args.embedding_url,args.embedding_model=embedding_runtime["url"],embedding_runtime["model"]
+                    print(f"Embedding preflight passed: {args.embedding_model}",flush=True)
                 (predict if args.command=="extract" else rag)(args)
         except (OSError, ValueError, RuntimeError) as exc:
             parser.exit(1,f"Evaluation stopped: {exc}\n")
         finally:
             if runtime is not None and args.output.is_dir():
                 write(args.output/"runtime_metrics.json",runtime)
+                if embedding_runtime is not None:
+                    write(args.output/"embedding_runtime_metrics.json",embedding_runtime)
     elif args.command=="summarize-rag":
         rows=read(args.output/"predictions.json")
         info=read(args.output/"run_info.json")
