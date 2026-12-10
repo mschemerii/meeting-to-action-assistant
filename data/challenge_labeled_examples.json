@@ -1,0 +1,99 @@
+[
+  {
+    "id": "challenge-01",
+    "transcript": "Iris: Let's delay deployment to Thursday.\nNoel: We have not agreed to delay deployment. The release date remains undecided.\nIris: I will prepare the deployment checklist tomorrow.\n",
+    "decisions": [],
+    "action_items": [
+      {
+        "description": "Prepare the deployment checklist",
+        "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+        "owner": "Iris",
+        "due_date": "tomorrow"
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "What is the release date?",
+        "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided."
+      }
+    ]
+  },
+  {
+    "id": "challenge-02",
+    "transcript": "Dana: Legal approved version two of the contract.\nEvan: I already emailed it to the vendor.\nDana: We cannot issue the purchase order until vendor registration is complete.\n",
+    "decisions": [
+      {
+        "statement": "Legal approved version two of the contract",
+        "evidence": "Dana: Legal approved version two of the contract."
+      }
+    ],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Purchase order blocked until vendor registration is complete",
+        "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete."
+      }
+    ],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-03",
+    "transcript": "Jo: Could Priya own the migration?\nPriya: Yes, I accept the migration assignment. I will complete it next week.\nJo: Thanks.\n",
+    "decisions": [],
+    "action_items": [
+      {
+        "description": "Complete the migration",
+        "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+        "owner": "Priya",
+        "due_date": "next week"
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-04",
+    "transcript": "Luis: Is the export going to include tax fields?\nMei: Yes, the team approved including tax fields yesterday.\nLuis: What retention period should we use?\nMei: No retention period has been agreed.\n",
+    "decisions": [
+      {
+        "statement": "Approved inclusion of tax fields in the export",
+        "evidence": "Mei: Yes, the team approved including tax fields yesterday."
+      }
+    ],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "What retention period should be used?",
+        "evidence": "Luis: What retention period should we use?"
+      }
+    ]
+  },
+  {
+    "id": "challenge-05",
+    "transcript": "Kim: We might replace the dashboard next month.\nOwen: That is only an idea. No decision or assignment has been made.\n",
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-06",
+    "transcript": "Rae: The test environment is unavailable, so acceptance testing cannot start.\nTao: Who will restore the environment?\nRae: Nobody has accepted that assignment.\n",
+    "decisions": [],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Acceptance testing blocked by unavailable test environment",
+        "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start."
+      }
+    ],
+    "unresolved_questions": [
+      {
+        "question": "Who will restore the test environment?",
+        "evidence": "Tao: Who will restore the environment?"
+      }
+    ]
+  }
+]

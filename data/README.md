@@ -27,3 +27,11 @@ See [database design](../docs/database.md) and [project status](../README.md).
 ## Week 7
 
 Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. Comprehensive persistence testing is deferred to Week 8.
+
+## Final notebook benchmark fixtures
+
+- [Development extraction](week5_labeled_examples.json): four meetings, seven reference items.
+- [Challenge extraction](challenge_labeled_examples.json): six meetings, nine reference items; exact fixture from the final notebook, unchanged.
+- [Historical search](week6_rag_examples.json): six meetings, twelve questions.
+
+See [benchmark records](../benchmarks/README.md) for archived evaluation outputs and the process for preserving new runs.
