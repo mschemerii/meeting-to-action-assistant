@@ -1,0 +1,63 @@
+{
+  "source_commit": "1b98436b84c8c7cb6269556036e0f81e50c80749",
+  "source_notebook": "notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb",
+  "run_id": "20261209T212431Z-fd554618",
+  "status": "historical; extracted from saved execution, not original raw prediction files",
+  "extraction": [
+    {
+      "model": "Qwen3.5-0.8B-UD-Q4_K_XL.gguf",
+      "split": "development",
+      "cases": 4,
+      "tp": 3,
+      "fp": 2,
+      "fn": 4,
+      "precision": 0.6,
+      "recall": 0.42857142857142855,
+      "f1": 0.5,
+      "strict_f1": 0,
+      "mean_inference_seconds": 13.195
+    },
+    {
+      "model": "Qwen3.5-4B-Q4_K_M.gguf",
+      "split": "development",
+      "cases": 4,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "strict_f1": 0,
+      "mean_inference_seconds": 80.363
+    },
+    {
+      "model": "Qwen3.5-4B-Q4_K_M.gguf",
+      "split": "challenge",
+      "cases": 6,
+      "tp": 7,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.875,
+      "recall": 0.7777777777777778,
+      "f1": 0.8235294117647058,
+      "strict_f1": 0.235,
+      "mean_inference_seconds": 47.228
+    }
+  ],
+  "semantic_extraction_status": "provisional assistant-adjudicated counts; not student-confirmed",
+  "rag": {
+    "mode": "lexical cosine",
+    "questions": 12,
+    "precision_at_5": 0.22,
+    "recall_at_5": 1,
+    "mrr": 0.883,
+    "citations_valid": 16,
+    "citations_checked": 16,
+    "unanswerable_correct_abstention": 2,
+    "unanswerable_questions": 2,
+    "confirmed_correct": 5,
+    "unreviewable": 7,
+    "semantic_answer_accuracy": null
+  },
+  "limitations": "Raw predictions were lost when the original Colab runtime reset. No dense retrieval was executed in this run."
+}
