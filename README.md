@@ -15,7 +15,7 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 - **Week 6:** Historical search/RAG merged into main; comprehensive live evaluation remains pending.
 - **Week 7:** Primary implementation complete; 75 tests passed before the final shutdown correction. Full evaluation deferred to Week 8.
 
-## Set up and run on macOS
+## Set up and run
 
 From the project directory (Python 3.12 required):
 
