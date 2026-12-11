@@ -18,3 +18,7 @@ For future runs, after the notebook finishes, download its generated `<run-id>_b
 - [Original benchmark archive](20261210T182621Z-2e3a24ca/original_benchmark_artifacts.zip): unchanged upload.
 
 The Qwen 4B + BGE run completed 10 extraction cases and 24 RAG cases with no recorded inference or persistence errors. The original automated outputs and subsequent semantic judgments are kept separate. No further inference or tuning was performed.
+
+## December 11 latest submission benchmark
+
+[Notebook-derived evidence and semantic review](20261211T104559Z-1b5f0b4d/review.md) · [Metrics](20261211T104559Z-1b5f0b4d/metrics.json) · [Extraction judgments](20261211T104559Z-1b5f0b4d/extraction_review.json) · [RAG judgments](20261211T104559Z-1b5f0b4d/rag_review.json). The original December 11 ZIP has not been supplied. The December 10 original archive and review remain intact.

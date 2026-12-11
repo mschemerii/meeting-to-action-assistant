@@ -6,7 +6,7 @@
 
 **[Meeting-to-Action Assistant — Final Capstone Notebook](Meeting_to_Action_Assistant_Final_Capstone.ipynb)**
 
-This is the primary submission notebook for the DSCI 598 capstone project, due December 13, 2026. It consolidates the summary report, dataset analysis, model comparison and selection, extraction implementation, evaluation, historical search/RAG analysis, technical challenges, and conclusions into one notebook. The saved inference outputs and archived semantic review correspond to the completed December 10 run. Student confirmation remains pending. A December 11 repeat remains in Git history, separate from the reviewed benchmark.
+This is the primary submission notebook for the DSCI 598 capstone project, due December 13, 2026. It consolidates the summary report, dataset analysis, model comparison and selection, extraction implementation, evaluation, historical search/RAG analysis, technical challenges, and conclusions into one notebook. The saved inference outputs correspond to the latest December 11 run. The [December 11 review](../benchmarks/20261211T104559Z-1b5f0b4d/review.md) is separate from the preserved December 10 archive; student confirmation remains pending. The original December 11 ZIP is not yet archived.
 
 ## Supporting research notebooks
 

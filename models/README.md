@@ -36,3 +36,5 @@ Week 5 used Qwen3.5-4B on a **different four-meeting synthetic dataset** with se
 See the [root README](../README.md), [Week 5 evaluation](../docs/week5.md), and [research notebooks](../notebooks/README.md). Do not commit model weights.
 
 Week 7 automatically loads the configured model, displays progress, and manages local shutdown. No model change or new accuracy claim was made during Week 7. The subsequent final notebook validated both production models; see [final benchmark](../benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md). See [Week 7](../docs/week7.md).
+
+The latest December 11 repeat reproduced the December 10 semantic scores; see [latest evaluation](../benchmarks/20261211T104559Z-1b5f0b4d/review.md).

@@ -1,0 +1,596 @@
+{
+  "development": [
+    {
+      "meeting": "wk5-01",
+      "category": "decisions",
+      "reference": [
+        {
+          "statement": "Approved revised onboarding checklist",
+          "evidence": "Alex: We have approved the revised onboarding checklist."
+        }
+      ],
+      "predicted": [
+        {
+          "statement": "We have approved the revised onboarding checklist.",
+          "evidence": "Alex: We have approved the revised onboarding checklist.",
+          "start_char": 0,
+          "end_char": 56
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-01",
+      "category": "action_items",
+      "reference": [
+        {
+          "description": "Send completed checklist to Alex",
+          "owner": "Sam",
+          "due_date": "Friday",
+          "evidence": "Sam: I will send the completed checklist to Alex by Friday."
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Send the completed checklist to Alex",
+          "owner": "Sam",
+          "due_date": "Friday",
+          "evidence": "Sam: I will send the completed checklist to Alex by Friday.",
+          "start_char": 57,
+          "end_char": 116
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-01",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-01",
+      "category": "unresolved_questions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-02",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-02",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-02",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-02",
+      "category": "unresolved_questions",
+      "reference": [
+        {
+          "question": "Whether Maya will draft the notes",
+          "evidence": "Maya: I'll need to check my schedule first."
+        }
+      ],
+      "predicted": [
+        {
+          "question": "Maya needs to check her schedule before she can draft the notes.",
+          "evidence": "Maya: I'll need to check my schedule first.",
+          "start_char": 140,
+          "end_char": 183
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-03",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-03",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-03",
+      "category": "blockers",
+      "reference": [
+        {
+          "description": "Validation blocked by missing vendor API credentials",
+          "evidence": "Nina: We cannot start validation until the vendor provides the API credentials."
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Validation cannot start until vendor provides API credentials",
+          "evidence": "Nina: We cannot start validation until the vendor provides the API credentials.",
+          "start_char": 0,
+          "end_char": 79
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-03",
+      "category": "unresolved_questions",
+      "reference": [
+        {
+          "question": "Who will obtain API credentials",
+          "evidence": "Omar: Who owns getting those credentials?"
+        }
+      ],
+      "predicted": [
+        {
+          "question": "Who owns getting the API credentials?",
+          "evidence": "Omar: Who owns getting those credentials?",
+          "start_char": 80,
+          "end_char": 121
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-04",
+      "category": "decisions",
+      "reference": [
+        {
+          "statement": "Finance approved $5,000 budget",
+          "evidence": "Lee: Yes, finance approved $5,000 this morning."
+        }
+      ],
+      "predicted": [
+        {
+          "statement": "Finance approved $5,000 for the budget.",
+          "evidence": "Lee: Yes, finance approved $5,000 this morning.",
+          "start_char": 32,
+          "end_char": 79
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-04",
+      "category": "action_items",
+      "reference": [
+        {
+          "description": "Run the review",
+          "owner": "Chris",
+          "due_date": "next week",
+          "evidence": "Chris: I will run the review next week, but there is no specific date yet."
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Run the review of the draft next week.",
+          "owner": "Chris",
+          "due_date": "next week",
+          "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+          "start_char": 162,
+          "end_char": 236
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "wk5-04",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "wk5-04",
+      "category": "unresolved_questions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    }
+  ],
+  "challenge": [
+    {
+      "meeting": "challenge-01",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-01",
+      "category": "action_items",
+      "reference": [
+        {
+          "description": "Prepare the deployment checklist",
+          "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+          "owner": "Iris",
+          "due_date": "tomorrow"
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Prepare the deployment checklist",
+          "owner": "Iris",
+          "due_date": "tomorrow",
+          "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+          "start_char": 124,
+          "end_char": 179
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "challenge-01",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-01",
+      "category": "unresolved_questions",
+      "reference": [
+        {
+          "question": "What is the release date?",
+          "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided."
+        }
+      ],
+      "predicted": [
+        {
+          "question": "When is the deployment scheduled?",
+          "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided.",
+          "start_char": 42,
+          "end_char": 123
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "challenge-02",
+      "category": "decisions",
+      "reference": [
+        {
+          "statement": "Legal approved version two of the contract",
+          "evidence": "Dana: Legal approved version two of the contract."
+        }
+      ],
+      "predicted": [],
+      "matches": [],
+      "review_note": "Reference approval omitted."
+    },
+    {
+      "meeting": "challenge-02",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-02",
+      "category": "blockers",
+      "reference": [
+        {
+          "description": "Purchase order blocked until vendor registration is complete",
+          "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete."
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Purchase order cannot be issued until vendor registration is complete.",
+          "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete.",
+          "start_char": 92,
+          "end_char": 171
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "challenge-02",
+      "category": "unresolved_questions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-03",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-03",
+      "category": "action_items",
+      "reference": [
+        {
+          "description": "Complete the migration",
+          "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+          "owner": "Priya",
+          "due_date": "next week"
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Complete the migration",
+          "owner": "Priya",
+          "due_date": "next week",
+          "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+          "start_char": 35,
+          "end_char": 111
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "challenge-03",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-03",
+      "category": "unresolved_questions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-04",
+      "category": "decisions",
+      "reference": [
+        {
+          "statement": "Approved inclusion of tax fields in the export",
+          "evidence": "Mei: Yes, the team approved including tax fields yesterday."
+        }
+      ],
+      "predicted": [],
+      "matches": [],
+      "review_note": "Reference approval omitted."
+    },
+    {
+      "meeting": "challenge-04",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-04",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-04",
+      "category": "unresolved_questions",
+      "reference": [
+        {
+          "question": "What retention period should be used?",
+          "evidence": "Luis: What retention period should we use?"
+        }
+      ],
+      "predicted": [
+        {
+          "question": "What retention period should we use?",
+          "evidence": "Luis: What retention period should we use?\nMei: No retention period has been agreed.",
+          "start_char": 109,
+          "end_char": 193
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    },
+    {
+      "meeting": "challenge-05",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-05",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-05",
+      "category": "blockers",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-05",
+      "category": "unresolved_questions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-06",
+      "category": "decisions",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-06",
+      "category": "action_items",
+      "reference": [],
+      "predicted": [],
+      "matches": [],
+      "review_note": "No reference or prediction."
+    },
+    {
+      "meeting": "challenge-06",
+      "category": "blockers",
+      "reference": [
+        {
+          "description": "Acceptance testing blocked by unavailable test environment",
+          "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start."
+        }
+      ],
+      "predicted": [
+        {
+          "description": "Test environment is unavailable, preventing acceptance testing from starting.",
+          "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start.",
+          "start_char": 0,
+          "end_char": 77
+        },
+        {
+          "description": "No one has accepted the assignment to restore the test environment.",
+          "evidence": "Rae: Nobody has accepted that assignment.",
+          "start_char": 117,
+          "end_char": 158
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "First prediction matches; additional unassigned-restoration blocker is unmatched under frozen labels."
+    },
+    {
+      "meeting": "challenge-06",
+      "category": "unresolved_questions",
+      "reference": [
+        {
+          "question": "Who will restore the test environment?",
+          "evidence": "Tao: Who will restore the environment?"
+        }
+      ],
+      "predicted": [
+        {
+          "question": "Who will restore the environment?",
+          "evidence": "Tao: Who will restore the environment?",
+          "start_char": 78,
+          "end_char": 116
+        }
+      ],
+      "matches": [
+        [
+          0,
+          0
+        ]
+      ],
+      "review_note": "Equivalent meaning and source evidence."
+    }
+  ]
+}

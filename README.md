@@ -61,9 +61,14 @@ Imported files beyond the 24,000-character extraction limit are rejected at proc
 
 ## Evaluation findings
 
+### Latest benchmark — December 11, 2026
+
+The latest saved run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation remains pending. See [latest review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
+
+
 ### Final benchmark — December 10, 2026
 
-Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). A later December 11 notebook execution is preserved in Git history and has not been adjudicated; it is not the basis of these scores.
+Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat is the latest submission execution. Its complete printed predictions were separately reviewed; the original ZIP remains unavailable. See [latest evaluation](benchmarks/20261211T104559Z-1b5f0b4d/review.md).
 
 
 ### Week 4 local model comparison
