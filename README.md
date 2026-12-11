@@ -125,10 +125,18 @@ Use a new output directory; never re-freeze altered held-out data to claim repro
 
 ## Documentation and submission
 
-- [Technical and operational guide](docs/final-technical-guide.md)
-- [Academic report](docs/final-academic-report.md)
-- [Presentation and demonstration script](docs/final-presentation.md)
-- [Submission checklist](docs/final-submission-review.md)
+All five documents are committed to the final feature branch.
+
+| Deliverable | Status |
+|---|---|
+| [Main README.md](README.md) | Complete |
+| [Technical and operational guide](docs/final-technical-guide.md) | Complete |
+| [Academic report](docs/final-academic-report.md) | Complete in Markdown |
+| [Presentation outline and demonstration script](docs/final-presentation.md) | Complete in Markdown |
+| [Submission-readiness review](docs/final-submission-review.md) | Complete |
+
+### Supporting evaluation records
+
 - [Historical evaluation record](docs/week8.md), [Week 5](docs/week5.md), [Week 6](docs/week6.md)
 - [Archived notebook benchmark](benchmarks/README.md)
 
