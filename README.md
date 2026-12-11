@@ -92,6 +92,27 @@ bash start_meeting_to_action.sh
 
 ## Evaluation
 
+### Week 4 local model comparison
+
+The experiment investigated whether a larger local language model could improve the identification of confirmed decisions and accepted commitments while remaining practical on a personal computer. Both models processed the same four Week 3 synthetic transcripts, with identical prompts, reference annotations, validation and scoring rules. Temperature was zero and context capacity was 8,192 tokens. Model size and quantization differed, so this was a comparison of deployed configurations rather than an isolated parameter-count experiment.
+
+| Metric | Qwen3.5-0.8B | Qwen3.5-4B |
+|---|---:|---:|
+| Quantization | UD-Q4_K_XL | Q4_K_M |
+| Valid structured responses | 4/4 | 4/4 |
+| Decision F1 | 0.286 | 0.333 |
+| Action F1 | 0.000 | 0.000 |
+| Overall F1 | 0.200 | 0.167 |
+| Aggregate inference time | 1.61 s | 3.52 s |
+
+The original scorer required exact agreement on outcome category and evidence quotation. Different quotation boundaries can therefore produce a false positive and a false negative even when both quotations express the same commitment. For example, a reference of "Michael will implement the retry coordinator" and a prediction including the additional words "by Friday" would not match exactly (illustrative example, not a recorded Week 4 prediction). A zero action F1 does not establish that no meaningful actions were identified. Equally, valid JSON does not establish correct interpretation.
+
+The smaller model completed the measured inference workload in approximately 45.7% of the larger model's time. The larger model achieved slightly higher strict decision F1 but lower strict overall F1. Historical qualitative observations described useful commitment content and sensible owners in the 4B output despite quotation-boundary differences. These observations motivated using 4B for further development, not a claim that it had demonstrated higher overall accuracy.
+
+Week 4 exposed the limitations of exact-evidence matching and motivated separate semantic adjudication in Week 5. Four synthetic transcripts are insufficient to establish generalization. The [comparison notebook](notebooks/week4_model_comparison.ipynb) preserves the scoring method and printed decision/action results; [notebook documentation](notebooks/README.md) records the historical aggregate scores and timings. The original raw comparison JSON is not available in the accessible repository, so no new semantic score is assigned to this run.
+
+### Week 8 expanded evaluation
+
 The 24-meeting synthetic longitudinal corpus has six development and 18 candidate held-out extraction meetings. Full-corpus RAG uses 14 questions per mode. At revision 1d1ccb8, all 28 managed RAG executions completed; lexical/dense recall@5 was 52.78%/29.86% and citation validity 15/15 and 12/12. Mean retrieval latency was 23.34/263.20 ms. Literal citation validity is not semantic correctness. At revision 1815b25 the student reported 142 regression tests passed and all eight prioritized corrective desktop checks passed. This was not a rerun of all 55 original acceptance checks.
 
 The historical four-meeting development F1 of 1.000 is not independent held-out accuracy. See the final report and detailed experiment history for distinctions between structural, exact-text and provisional semantic scoring. To reproduce the managed RAG run on the exact reviewed/frozen corpus (supplied separately), close the GUI:
