@@ -26,7 +26,7 @@ See [database design](../docs/database.md) and [project status](../README.md).
 
 ## Week 7
 
-Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. Comprehensive persistence testing is deferred to Week 8.
+Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. The final notebook exercised persistence and action management; comprehensive desktop GUI regression is not independently verified.
 
 ## Final notebook benchmark fixtures
 

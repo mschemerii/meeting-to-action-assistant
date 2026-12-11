@@ -9,7 +9,7 @@ Reference datasets are versioned in [data](../data/README.md). The final noteboo
 
 ## New production-model run
 
-After the current notebook finishes, download its generated `<run-id>_benchmark_artifacts.zip`. Review the archive for private information, extract the synthetic benchmark JSON files into `benchmarks/<run-id>/`, and commit them together. Keep the original predictions, traces, environment manifest, review templates and checksums. Do not commit model weights, databases, private transcripts or logs. Preserve each run separately; never overwrite an earlier experiment.
+For future runs, after the notebook finishes, download its generated `<run-id>_benchmark_artifacts.zip`. Review the archive for private information, extract the synthetic benchmark JSON files into `benchmarks/<run-id>/`, and commit them together. Keep the original predictions, traces, environment manifest, review templates and checksums. Do not commit model weights, databases, private transcripts or logs. Preserve each run separately; never overwrite an earlier experiment.
 
 ## December 10 final production-model benchmark
 

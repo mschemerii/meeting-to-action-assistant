@@ -7,13 +7,17 @@
 
 Meeting-to-Action Assistant converts meeting transcripts into evidence-supported operational briefs: confirmed decisions, accepted action items and owners, blockers, and unresolved questions. The research question is how reliably a local language model distinguishes confirmed commitments from proposals, completed work, and ambiguous dialogue.
 
+## Final submission
+
+[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Final benchmark evidence](benchmarks/20261210T182621Z-2e3a24ca/) · [Final evaluation](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md)
+
 ## Current status
 
 - **Week 4 foundation:** Implemented and merged into `main`. Python 3.12, PySide6, SQLite, the managed local llama.cpp runtime, configuration and health checks, and initial local model comparison.
 - **Week 5 implementation:** Initial implementation merged in PR #3 on November 28. Final extraction corrections and benchmark accepted December 2 in PR #5.
 - **Week 5 acceptance:** Final synthetic benchmark passed (student-confirmed semantic F1 1.000); 68 tests passed on the integrated Week 6 branch. The student confirmed all Week 5 desktop acceptance checks on December 2.
-- **Week 6:** Historical search/RAG merged into main; comprehensive live evaluation remains pending.
-- **Week 7:** Primary implementation complete; 75 tests passed before the final shutdown correction. Full evaluation deferred to Week 8.
+- **Week 6:** Historical search/RAG merged into main; the December 10 notebook evaluation completed both retrieval modes.
+- **Week 7:** Primary implementation complete; 75 tests passed before the final shutdown correction. Final notebook evaluation completed in Week 8; post-fix desktop regression results are not independently verified.
 
 ## Set up and run
 
@@ -51,11 +55,16 @@ A model health response or a passing mocked test is **not** evidence of real ext
 | Persistence | Store source text, metadata, extraction records, processing state, and errors in SQLite; avoid duplicate imports |
 | Configuration | Initialize/check database, choose runtime/model, test local LLM connectivity |
 | Evaluation | Reproducible labeled synthetic dataset, strict normalized-text scores, separate human-adjudicated semantic scores |
-| Search History | Local lexical and cached embedding retrieval, extractive answers, citation validation and source navigation; acceptance pending |
+| Search History | Local lexical and cached embedding retrieval, extractive answers, citation validation and source navigation; live notebook benchmark complete |
 
 Imported files beyond the 24,000-character extraction limit are rejected at processing time, rather than silently truncated. Scanned PDFs/OCR are unsupported. An evidence quote can be valid even if the model's interpretation is wrong.
 
 ## Evaluation findings
+
+### Final benchmark — December 10, 2026
+
+Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). A later December 11 notebook execution is preserved in Git history and has not been adjudicated; it is not the basis of these scores.
+
 
 ### Week 4 local model comparison
 
@@ -89,11 +98,11 @@ All six observed runs returned valid schemas and evidence-backed predicted items
 
 ### Repeat the Week 5 benchmark
 
-Use the feature branch, a running Qwen3.5-4B local server, and saved matching configuration:
+Use `main`, a running Qwen3.5-4B local server, and saved matching configuration:
 
 ```bash
-git switch feature/week5-extraction
-git pull --ff-only origin feature/week5-extraction
+git switch main
+git pull --ff-only origin main
 python -m pytest -q
 python scripts/run_week5_evaluation.py
 ```
@@ -115,15 +124,16 @@ python -m meeting_to_action.evaluation \
 - `data/` — labeled **synthetic** evaluation files; private databases and real transcripts remain untracked.
 - `models/` — locally stored GGUF weights, ignored by Git.
 - `runtime/llama.cpp/` — locally stored llama-server, ignored by Git.
-- `notebooks/` — Week 3/4 notebooks and model comparison experiments.
+- `notebooks/` — final submission notebook and supporting research experiments.
+- `benchmarks/` — archived synthetic benchmark predictions, metrics, reviews and checksums.
 - `scripts/` — setup, launcher, and Week 5 evaluation runner.
 - `results/` — ignored local experiment outputs.
 - `tests/` — automated software and evaluation regression tests.
 - `docs/` — architecture, schema, Git workflow, and detailed Week 5 evaluation history.
 
-## Git workflow and remaining scope
+## Git workflow and milestones
 
-PR #3 merged the initial Week 5 implementation. Final corrections are accepted in PR #5. Week 6 has been merged; live evaluation remains pending. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
+PR #3 merged the initial Week 5 implementation. Final corrections are accepted in PR #5. Week 6 has been merged; the final live notebook benchmark is archived. See [Git synchronization guidance](docs/git-sync.md) before updating branches or restoring notebooks.
 
 Later milestones are **Week 6 historical search/RAG**, **Week 7 action-item lifecycle**, and **Week 8 expanded evaluation and final submission**. Week 7 implementation approved for integration via PR #6; Week 8 is dedicated to comprehensive evaluation.
 
@@ -147,8 +157,8 @@ See `data/week5_final_correction_audit.json` for the three transformations. The 
 
 ## Week 6 evaluation
 
-See [Week 6 implementation and evaluation](docs/week6.md). The separate synthetic benchmark is `data/week6_rag_examples.json`. Run `python scripts/run_week6_evaluation.py --retrieval-only` for offline lexical retrieval, or omit that option with the local chat model running. Dense comparison requires a separate local embedding server. No live Week 6 scores are recorded yet.
+See [Week 6 implementation and evaluation](docs/week6.md). The separate synthetic benchmark is `data/week6_rag_examples.json`. Run `python scripts/run_week6_evaluation.py --retrieval-only` for offline lexical retrieval, or omit that option with the local chat model running. Dense comparison requires a separate local embedding server. See the December 10 final benchmark below for the completed live lexical and BGE evaluation.
 
 ## Week 7 lifecycle
 
-The GUI starts the saved local model by default. Set `MEETING_TO_ACTION_AUTO_START_LLAMA=0` for offline startup. Configuration provides start, stop and restart controls. The shutdown grace period is five seconds before forced termination of the owned process. Exact unique commitment matches retain their IDs and status history on reprocessing; conflicting tracked commitments cause the replacement to be refused rather than lose history. See [Week 7 implementation and acceptance checklist](docs/week7.md) and [Week 8 test plan](docs/week8-test-plan.md). On December 5, 2026, local compilation succeeded and 75 tests passed in 1.22 seconds before the final shutdown fix. Socket reuse and modal dismissal were corrected; the student reported clean shutdown with a briefly visible notification. Post-fix regression and comprehensive acceptance are deferred to Week 8. See [progress report](docs/week7-progress-report.md) and [discussion](docs/week7-discussion.md).
+The GUI starts the saved local model by default. Set `MEETING_TO_ACTION_AUTO_START_LLAMA=0` for offline startup. Configuration provides start, stop and restart controls. The shutdown grace period is five seconds before forced termination of the owned process. Exact unique commitment matches retain their IDs and status history on reprocessing; conflicting tracked commitments cause the replacement to be refused rather than lose history. See [Week 7 implementation and acceptance checklist](docs/week7.md) and [Week 8 test plan](docs/week8-test-plan.md). On December 5, 2026, local compilation succeeded and 75 tests passed in 1.22 seconds before the final shutdown fix. Socket reuse and modal dismissal were corrected; the student reported clean shutdown with a briefly visible notification. Post-fix desktop regression and comprehensive GUI acceptance are not independently verified; the final notebook backend benchmark is complete. See [progress report](docs/week7-progress-report.md) and [discussion](docs/week7-discussion.md).
