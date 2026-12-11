@@ -1,0 +1,30 @@
+[
+  {
+    "mode": "lexical cosine",
+    "questions": 12,
+    "errors": 0,
+    "retrieval_errors": 0,
+    "ranking_questions": 10,
+    "precision@5": 0.21999999999999997,
+    "recall@5": 1.0,
+    "MRR": 0.8833333333333332,
+    "citation_validity": 1.0,
+    "citations_checked": 16,
+    "unanswerable_correct_abstention": 1.0,
+    "semantic_answer_accuracy": null
+  },
+  {
+    "mode": "local embeddings",
+    "questions": 12,
+    "errors": 0,
+    "retrieval_errors": 0,
+    "ranking_questions": 10,
+    "precision@5": 0.21999999999999997,
+    "recall@5": 1.0,
+    "MRR": 0.9,
+    "citation_validity": 1.0,
+    "citations_checked": 18,
+    "unanswerable_correct_abstention": 1.0,
+    "semantic_answer_accuracy": null
+  }
+]

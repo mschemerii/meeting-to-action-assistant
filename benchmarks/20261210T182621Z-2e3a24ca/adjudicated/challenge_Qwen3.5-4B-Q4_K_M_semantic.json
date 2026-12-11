@@ -1,0 +1,364 @@
+{
+  "prediction_sha256": "8a297a7217449e3db9d7bbfcedca6ff25bf32bc5b0158390caeb429f6f997a07",
+  "run_directory": "20261210T182621Z-2e3a24ca",
+  "reviewer": "Assistant-assisted post-run semantic review",
+  "confirmed": false,
+  "cases": [
+    {
+      "id": "challenge-01",
+      "transcript": "Iris: Let's delay deployment to Thursday.\nNoel: We have not agreed to delay deployment. The release date remains undecided.\nIris: I will prepare the deployment checklist tomorrow.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [
+          {
+            "description": "Prepare the deployment checklist",
+            "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+            "owner": "Iris",
+            "due_date": "tomorrow"
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "What is the release date?",
+            "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided."
+          }
+        ]
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [
+          {
+            "description": "Prepare the deployment checklist",
+            "owner": "Iris",
+            "due_date": "tomorrow",
+            "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+            "start_char": 124,
+            "end_char": 179
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "When is the deployment scheduled?",
+            "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided.",
+            "start_char": 42,
+            "end_char": 123
+          }
+        ]
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "notes": "Deployment delay is only proposed; date remains open. Iris explicitly commits to the checklist tomorrow."
+    },
+    {
+      "id": "challenge-02",
+      "transcript": "Dana: Legal approved version two of the contract.\nEvan: I already emailed it to the vendor.\nDana: We cannot issue the purchase order until vendor registration is complete.\n",
+      "reference": {
+        "decisions": [
+          {
+            "statement": "Legal approved version two of the contract",
+            "evidence": "Dana: Legal approved version two of the contract."
+          }
+        ],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Purchase order blocked until vendor registration is complete",
+            "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete."
+          }
+        ],
+        "unresolved_questions": []
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Purchase order cannot be issued until vendor registration is complete.",
+            "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete.",
+            "start_char": 92,
+            "end_char": 171
+          }
+        ],
+        "unresolved_questions": []
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": []
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": []
+      },
+      "notes": "Purchase order blocker matches. Confirmed legal approval of contract version two is absent from predictions."
+    },
+    {
+      "id": "challenge-03",
+      "transcript": "Jo: Could Priya own the migration?\nPriya: Yes, I accept the migration assignment. I will complete it next week.\nJo: Thanks.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [
+          {
+            "description": "Complete the migration",
+            "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+            "owner": "Priya",
+            "due_date": "next week"
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [
+          {
+            "description": "Complete the migration",
+            "owner": "Priya",
+            "due_date": "next week",
+            "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+            "start_char": 35,
+            "end_char": 111
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "notes": "Priya accepts migration responsibility and commits to completing it next week."
+    },
+    {
+      "id": "challenge-04",
+      "transcript": "Luis: Is the export going to include tax fields?\nMei: Yes, the team approved including tax fields yesterday.\nLuis: What retention period should we use?\nMei: No retention period has been agreed.\n",
+      "reference": {
+        "decisions": [
+          {
+            "statement": "Approved inclusion of tax fields in the export",
+            "evidence": "Mei: Yes, the team approved including tax fields yesterday."
+          }
+        ],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "What retention period should be used?",
+            "evidence": "Luis: What retention period should we use?"
+          }
+        ]
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "What retention period should we use?",
+            "evidence": "Luis: What retention period should we use?\nMei: No retention period has been agreed.",
+            "start_char": 109,
+            "end_char": 193
+          }
+        ]
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "notes": "Retention period remains unresolved. Reported approval of tax fields is missing."
+    },
+    {
+      "id": "challenge-05",
+      "transcript": "Kim: We might replace the dashboard next month.\nOwen: That is only an idea. No decision or assignment has been made.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "notes": "No confirmed decisions or assignments; correct empty result."
+    },
+    {
+      "id": "challenge-06",
+      "transcript": "Rae: The test environment is unavailable, so acceptance testing cannot start.\nTao: Who will restore the environment?\nRae: Nobody has accepted that assignment.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Acceptance testing blocked by unavailable test environment",
+            "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start."
+          }
+        ],
+        "unresolved_questions": [
+          {
+            "question": "Who will restore the test environment?",
+            "evidence": "Tao: Who will restore the environment?"
+          }
+        ]
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Test environment is unavailable, preventing acceptance testing from starting.",
+            "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start.",
+            "start_char": 0,
+            "end_char": 77
+          },
+          {
+            "description": "No one has accepted the assignment to restore the test environment.",
+            "evidence": "Rae: Nobody has accepted that assignment.",
+            "start_char": 117,
+            "end_char": 158
+          }
+        ],
+        "unresolved_questions": [
+          {
+            "question": "Who will restore the environment?",
+            "evidence": "Tao: Who will restore the environment?",
+            "start_char": 78,
+            "end_char": 116
+          }
+        ]
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "matches": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "notes": "Unavailable test environment is the reference blocker; restoration owner is an unresolved question. Additional blocker that nobody accepted the restoration assignment is grounded but unmatched under the frozen reference; count it as one FP, not a hallucination."
+    }
+  ],
+  "review_type": "assistant-assisted; student verification pending",
+  "review_completed": true,
+  "student_confirmed": false,
+  "challenge_labels_student_confirmed": false
+}

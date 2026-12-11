@@ -1,0 +1,40 @@
+{
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "runtime": "/root/.meeting-to-action-notebook/runtime/b12977/Linux-x64/llama-b12977/llama-server",
+  "runtime_version": "version: 1.1.1-dev (build 12977, commit 1579b0254)\nbuilt with GNU 11.4.0 for Linux x86_64",
+  "runtime_source": "cached b12977",
+  "runtime_binary_sha256": "fda6b60b616156b6a8c8b1c151de6388121932b241bbd18f47e2fcfdbd9de141",
+  "models": [
+    {
+      "filename": "Qwen3.5-4B-Q4_K_M.gguf",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+    },
+    {
+      "filename": "bge-small-en-v1.5-q8_0.gguf",
+      "repo": "ggml-org/bge-small-en-v1.5-Q8_0-GGUF",
+      "sha256": "f046db1dc724cf4f6f0a0c5917e922823b73eb1d27b8f9a9c2797f7866974804"
+    }
+  ],
+  "context_size": 8192,
+  "gpu_layers_override": null,
+  "backend_git_blob_shas": {
+    "ingestion": "f4f1d5c24ff0582f4b5c9400ade00095f28047a3",
+    "evidence": "d1cfbb675697a1fa57ffbf18a36a8152a0bacc19",
+    "semantic_checks": "58c6a4cdb21360bc1949a71c70b11d4e4412b4e4",
+    "llm_health": "7582f86c5c5c25f1b5689afa31d274bfc9ec20c3",
+    "extraction": "6d2e1a0954b1ef2e5e02fb05e143032892985ee0",
+    "storage": "388ef5cfdee3765b42ab2a9a401459843dd3a4b2",
+    "history": "8e39d58921fe55e33202511d0af1f9b68fbeedc7",
+    "evaluation": "613dc39ab22f4835be3cc56f46cd237e17e5b4a9",
+    "adjudicate_week6": "bed156fad901927222732855c72eee10c7b1c077"
+  },
+  "package_versions": {
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.0",
+    "python-docx": "1.2.0",
+    "pypdf": "6.21.4"
+  }
+}

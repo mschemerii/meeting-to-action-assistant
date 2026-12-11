@@ -1,0 +1,109 @@
+[
+  {
+    "id": "challenge-01",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [
+      {
+        "description": "Prepare the deployment checklist",
+        "owner": "Iris",
+        "due_date": "tomorrow",
+        "evidence": "Iris: I will prepare the deployment checklist tomorrow.",
+        "start_char": 124,
+        "end_char": 179
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "When is the deployment scheduled?",
+        "evidence": "Noel: We have not agreed to delay deployment. The release date remains undecided.",
+        "start_char": 42,
+        "end_char": 123
+      }
+    ]
+  },
+  {
+    "id": "challenge-02",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Purchase order cannot be issued until vendor registration is complete.",
+        "evidence": "Dana: We cannot issue the purchase order until vendor registration is complete.",
+        "start_char": 92,
+        "end_char": 171
+      }
+    ],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-03",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [
+      {
+        "description": "Complete the migration",
+        "owner": "Priya",
+        "due_date": "next week",
+        "evidence": "Priya: Yes, I accept the migration assignment. I will complete it next week.",
+        "start_char": 35,
+        "end_char": 111
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-04",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "What retention period should we use?",
+        "evidence": "Luis: What retention period should we use?\nMei: No retention period has been agreed.",
+        "start_char": 109,
+        "end_char": 193
+      }
+    ]
+  },
+  {
+    "id": "challenge-05",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "challenge-06",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Test environment is unavailable, preventing acceptance testing from starting.",
+        "evidence": "Rae: The test environment is unavailable, so acceptance testing cannot start.",
+        "start_char": 0,
+        "end_char": 77
+      },
+      {
+        "description": "No one has accepted the assignment to restore the test environment.",
+        "evidence": "Rae: Nobody has accepted that assignment.",
+        "start_char": 117,
+        "end_char": 158
+      }
+    ],
+    "unresolved_questions": [
+      {
+        "question": "Who will restore the environment?",
+        "evidence": "Tao: Who will restore the environment?",
+        "start_char": 78,
+        "end_char": 116
+      }
+    ]
+  }
+]

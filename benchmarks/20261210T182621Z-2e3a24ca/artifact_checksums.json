@@ -1,0 +1,20 @@
+{
+  "challenge_Qwen3.5-4B-Q4_K_M_automated_metrics.json": "d3bdcc7b644f60456f7d254dad7c37678de07531cf394e33fcbc6c2cbd040942",
+  "challenge_Qwen3.5-4B-Q4_K_M_predictions.json": "be698b85528077a1ab813d167d329dc84e511ba9ada4b7fe8c5f60cb5059175c",
+  "challenge_Qwen3.5-4B-Q4_K_M_traces.json": "74ec474052a1cc322ad6f341e42debb8179f95531fa41fde3f8818c041818784",
+  "development_Qwen3.5-4B-Q4_K_M_automated_metrics.json": "bd3357417a91a493ca791946edc6c20777e017deca70c9f26f5d9f367908d2ee",
+  "development_Qwen3.5-4B-Q4_K_M_predictions.json": "26d63f782b05b0fc558b3c0b0a4c479fbce5989e8c385ea0ea39f8a8aab7a29a",
+  "development_Qwen3.5-4B-Q4_K_M_traces.json": "a2883868461f71ab26e49f6e256cfbc2f7c0009d01f242956c766235ec0058d4",
+  "environment.json": "d797cd93bf41bdadea9b7d350983c42e30bb9fa78f96d7f829c0106d92e38d00",
+  "execution_summary.json": "3577ed034f95d0da40ebade6e502b951b9dd94a2f96b053b016053dca657138e",
+  "extraction_reference.json": "6a8215b46835aa7e148ff3a6a8d78135f8690d0bc92206c86f7ea5d3709914f4",
+  "live_extraction_comparison.json": "fe6ecd3655662b2704a83c7eaf7e7884db3c2cc022630db65ec4d5c62093cd3c",
+  "rag_automated_metrics.json": "428545032c907e250097afff2de1f0330f621e088944004a946fe0c8dcfb029c",
+  "rag_live_predictions.json": "e629071445aa522d4eaaff2ac7bb17cdc46c73c68ac18c906d300e402332f351",
+  "rag_reference.json": "07a7509a120514a097de7d35a114395d1239a1e3e75e75e33a977b0335f16b5d",
+  "reviewed_extraction_summary.json": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "source_manifest.json": "851c0b79f4846f485957f619c424395ec42ee7be7c403442f62c926765d93358",
+  "reviews/challenge_Qwen3.5-4B-Q4_K_M_semantic.json": "42b1549c455c0600e58b8ff9e8f3cea536996c298538d1b282bfff5fd0e0fcbb",
+  "reviews/development_Qwen3.5-4B-Q4_K_M_semantic.json": "cfd55f24709981250dd4c8bb170ed8151d11e76a46cb2fba37fc5413623bc404",
+  "reviews/rag_semantic.json": "4317d1d609ac7ec09e682d8d3075f46cff8039c56cf5995ed4e055a284380775"
+}

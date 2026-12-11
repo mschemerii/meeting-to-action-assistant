@@ -1,0 +1,265 @@
+{
+  "run_id": "20261210T182621Z-2e3a24ca",
+  "source_archive_sha256": "2cf265ce95e6d6b81a744be159405ebd013ead55fdf0cad83da92639fa605cfe",
+  "original_artifact_checksums_verified": 18,
+  "review_type": "assistant-assisted post-run semantic review; student confirmation pending",
+  "student_confirmed": false,
+  "challenge_labels_reviewed": true,
+  "challenge_labels_student_confirmed": false,
+  "execution": {
+    "extraction_cases": 10,
+    "extraction_errors": 0,
+    "persistence_errors": 0,
+    "rag_cases": 24,
+    "rag_errors": 0,
+    "reviewed_extraction_runs": 0,
+    "total_extraction_runs": 2,
+    "challenge_labels_confirmed": false,
+    "rag_reviewed": false,
+    "owned_servers_remaining": 0
+  },
+  "extraction": {
+    "development": {
+      "method": "assistant_adjudicated_equivalent_items",
+      "by_category": {
+        "decisions": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "action_items": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "blockers": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "unresolved_questions": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "overall": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "owner_accuracy_on_semantic_matches": {
+        "correct": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "due_date_accuracy_on_semantic_matches": {
+        "correct": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "student_confirmed": false
+    },
+    "challenge": {
+      "method": "assistant_adjudicated_equivalent_items",
+      "by_category": {
+        "decisions": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "action_items": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "blockers": {
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.6667,
+          "recall": 1.0,
+          "f1": 0.8
+        },
+        "unresolved_questions": {
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "overall": {
+        "tp": 7,
+        "fp": 1,
+        "fn": 2,
+        "precision": 0.875,
+        "recall": 0.7778,
+        "f1": 0.8235
+      },
+      "owner_accuracy_on_semantic_matches": {
+        "correct": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "due_date_accuracy_on_semantic_matches": {
+        "correct": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "student_confirmed": false
+    }
+  },
+  "extraction_automated": [
+    {
+      "model": "Qwen3.5-4B-Q4_K_M.gguf",
+      "split": "development",
+      "cases": 4,
+      "errors": 0,
+      "persistence_errors": 0,
+      "strict_precision": 0.0,
+      "strict_recall": 0.0,
+      "strict_F1": 0.0,
+      "anchor_F1_not_semantic": 1.0,
+      "schema_compliance": 1.0,
+      "evidence_validity": 1.0,
+      "mean_inference_seconds": 102.08025040624989,
+      "startup_seconds": 5.674787853999987
+    },
+    {
+      "model": "Qwen3.5-4B-Q4_K_M.gguf",
+      "split": "challenge",
+      "cases": 6,
+      "errors": 0,
+      "persistence_errors": 0,
+      "strict_precision": 0.25,
+      "strict_recall": 0.2222,
+      "strict_F1": 0.2353,
+      "anchor_F1_not_semantic": 0.823529411764706,
+      "schema_compliance": 1.0,
+      "evidence_validity": 1.0,
+      "mean_inference_seconds": 69.63866999316663,
+      "startup_seconds": 11.568240737999986
+    }
+  ],
+  "retrieval_automated": [
+    {
+      "mode": "lexical cosine",
+      "questions": 12,
+      "errors": 0,
+      "retrieval_errors": 0,
+      "ranking_questions": 10,
+      "precision@5": 0.21999999999999997,
+      "recall@5": 1.0,
+      "MRR": 0.8833333333333332,
+      "citation_validity": 1.0,
+      "citations_checked": 16,
+      "unanswerable_correct_abstention": 1.0,
+      "semantic_answer_accuracy": null
+    },
+    {
+      "mode": "local embeddings",
+      "questions": 12,
+      "errors": 0,
+      "retrieval_errors": 0,
+      "ranking_questions": 10,
+      "precision@5": 0.21999999999999997,
+      "recall@5": 1.0,
+      "MRR": 0.9,
+      "citation_validity": 1.0,
+      "citations_checked": 18,
+      "unanswerable_correct_abstention": 1.0,
+      "semantic_answer_accuracy": null
+    }
+  ],
+  "rag_semantic": {
+    "lexical cosine": {
+      "questions": 12,
+      "errors": 0,
+      "answer_correct": {
+        "correct": 10,
+        "total": 12,
+        "rate": 0.8333333333333334
+      },
+      "citations_relevant": {
+        "correct": 8,
+        "total": 10,
+        "rate": 0.8
+      },
+      "evidence_grounded": {
+        "correct": 10,
+        "total": 10,
+        "rate": 1.0
+      },
+      "abstention_correct": {
+        "correct": 12,
+        "total": 12,
+        "rate": 1.0
+      }
+    },
+    "local embeddings": {
+      "questions": 12,
+      "errors": 0,
+      "answer_correct": {
+        "correct": 12,
+        "total": 12,
+        "rate": 1.0
+      },
+      "citations_relevant": {
+        "correct": 8,
+        "total": 10,
+        "rate": 0.8
+      },
+      "evidence_grounded": {
+        "correct": 10,
+        "total": 10,
+        "rate": 1.0
+      },
+      "abstention_correct": {
+        "correct": 12,
+        "total": 12,
+        "rate": 1.0
+      }
+    }
+  },
+  "citation_offsets_independently_verified": 34,
+  "mean_latency_seconds": {
+    "lexical cosine": {
+      "retrieval": 0.0034731010000541573,
+      "generation": 52.66574466691645
+    },
+    "local embeddings": {
+      "retrieval": 0.17416487158326768,
+      "generation": 70.78546059050011
+    }
+  },
+  "review_policy": {
+    "extraction": "One-to-one within each meeting/category against frozen references; unmatched supported extra items still count as FP.",
+    "rag_answer": "All essential requested facts must appear in the displayed answer, without contradiction. Extraneous grounded facts affect relevance separately.",
+    "rag_citation_relevance": "All selected excerpts must directly answer the question, respecting explicitly requested meeting scope.",
+    "rag_grounding": "Every selected excerpt must match a retrieved passage and original source offsets; grounding does not establish completeness.",
+    "review_provenance": "All actual predictions examined; completed by AI-assisted reviewer, not student attestation or independent inter-rater validation."
+  }
+}

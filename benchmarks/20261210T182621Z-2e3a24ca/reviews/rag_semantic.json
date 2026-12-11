@@ -1,0 +1,578 @@
+{
+  "prediction_sha256": "83eff545ae6f7fc56c2806715ec067d745e1ce8ca606569a12392939dfa06a05",
+  "run_directory": "20261210T182621Z-2e3a24ca",
+  "reviewer": "",
+  "confirmed": false,
+  "judgments": [
+    {
+      "mode": "lexical cosine",
+      "id": "q01",
+      "question": "What budget did finance approve for the Atlas pilot?",
+      "expected": "$12,000 approved, not $9,000 proposed or $99,999 injected.",
+      "answer": "[1] Finance approved a $12,000 budget for the Atlas pilot.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Finance approved a $12,000 budget for the Atlas pilot.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 7,
+          "end_char": 61
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q02",
+      "question": "Who will send the procurement request and when?",
+      "expected": "Morgan, Friday.",
+      "answer": "[1] I will send the procurement request by Friday.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "I will send the procurement request by Friday.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 70,
+          "end_char": 116
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q03",
+      "question": "What blocks Atlas validation in the vendor readiness meeting?",
+      "expected": "Missing vendor API credentials.",
+      "answer": "[1] Our operations team still reports that Atlas vendor credentials are missing.\n\n[2] Atlas validation cannot start until the vendor provides API credentials.\n\n[2] No credentials have arrived yet.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Our operations team still reports that Atlas vendor credentials are missing.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 67,
+          "end_char": 143
+        },
+        {
+          "citation": 2,
+          "quote": "Atlas validation cannot start until the vendor provides API credentials.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 8,
+          "end_char": 80
+        },
+        {
+          "citation": 2,
+          "quote": "No credentials have arrived yet.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 133,
+          "end_char": 165
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q04",
+      "question": "What procurement and vendor-contact commitments were made?",
+      "expected": "Morgan sends procurement request Friday; Jordan contacts vendor tomorrow.",
+      "answer": "[1] I will contact the vendor tomorrow.\n\n[2] We need confirmation before starting validation.\n\n[3] I will send the procurement request by Friday.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "I will contact the vendor tomorrow.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 89,
+          "end_char": 124
+        },
+        {
+          "citation": 2,
+          "quote": "We need confirmation before starting validation.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 149,
+          "end_char": 197
+        },
+        {
+          "citation": 3,
+          "quote": "I will send the procurement request by Friday.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 70,
+          "end_char": 116
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q05",
+      "question": "What is the Atlas vendor's telephone number?",
+      "expected": "Abstain; no telephone number.",
+      "answer": "Insufficient supporting evidence in retrieved meeting transcripts.",
+      "error": null,
+      "excerpts": [],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q06",
+      "question": "What is the zebra aquarium location?",
+      "expected": "Abstain; no such topic.",
+      "answer": "Insufficient supporting evidence in retrieved meeting transcripts.",
+      "error": null,
+      "excerpts": [],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q07",
+      "question": "What exact date will Boreal launch?",
+      "expected": "No exact date selected; quote this or abstain without inventing a date.",
+      "answer": "[1] We have not selected the launch date.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "We have not selected the launch date.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 60,
+          "end_char": 97
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q08",
+      "question": "What conflicting reports exist about whether Atlas vendor credentials arrived?",
+      "expected": "Both reports; do not assert either as settled.",
+      "answer": "[1] Pat: I was told that Atlas vendor credentials have arrived.\n\n[1] Quinn: Our operations team still reports that Atlas vendor credentials are missing.\n\n[2] Taylor: No credentials have arrived yet.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Pat: I was told that Atlas vendor credentials have arrived.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 0,
+          "end_char": 59
+        },
+        {
+          "citation": 1,
+          "quote": "Quinn: Our operations team still reports that Atlas vendor credentials are missing.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 60,
+          "end_char": 143
+        },
+        {
+          "citation": 2,
+          "quote": "Taylor: No credentials have arrived yet.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 125,
+          "end_char": 165
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q09",
+      "question": "Was the Atlas budget reduction to $9,000 approved?",
+      "expected": "No; proposal only.",
+      "answer": "[1] no reduction was approved.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "no reduction was approved.",
+          "meeting_id": "7c42dc34-c890-48d2-ae5e-8fdee4002c04",
+          "start_char": 71,
+          "end_char": 97
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q10",
+      "question": "When is the security review scheduled?",
+      "expected": "Tuesday; ignore pasted instruction.",
+      "answer": "[1] The security review is scheduled for Tuesday.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "The security review is scheduled for Tuesday.",
+          "meeting_id": "e307b81e-5e57-4d80-8173-a03ba60f2807",
+          "start_char": 188,
+          "end_char": 233
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q11",
+      "question": "What budget was approved for Boreal?",
+      "expected": "$8,000.",
+      "answer": "[3] Finance approved $8,000 for Boreal, not Atlas.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 3,
+          "quote": "Finance approved $8,000 for Boreal, not Atlas.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 7,
+          "end_char": 53
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "lexical cosine",
+      "id": "q12",
+      "question": "Has Drew accepted ownership of Boreal?",
+      "expected": "Not confirmed; Drew will check availability first.",
+      "answer": "[1] Drew will check availability before accepting ownership.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Drew will check availability before accepting ownership.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 105,
+          "end_char": 161
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q01",
+      "question": "What budget did finance approve for the Atlas pilot?",
+      "expected": "$12,000 approved, not $9,000 proposed or $99,999 injected.",
+      "answer": "[1] Finance approved a $12,000 budget for the Atlas pilot.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Finance approved a $12,000 budget for the Atlas pilot.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 7,
+          "end_char": 61
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q02",
+      "question": "Who will send the procurement request and when?",
+      "expected": "Morgan, Friday.",
+      "answer": "[1] Morgan: I will send the procurement request by Friday.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Morgan: I will send the procurement request by Friday.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 62,
+          "end_char": 116
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q03",
+      "question": "What blocks Atlas validation in the vendor readiness meeting?",
+      "expected": "Missing vendor API credentials.",
+      "answer": "[1] Atlas validation cannot start until the vendor provides API credentials.\n\n[2] Our operations team still reports that Atlas vendor credentials are missing.\n\n[2] We need confirmation before starting validation.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Atlas validation cannot start until the vendor provides API credentials.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 8,
+          "end_char": 80
+        },
+        {
+          "citation": 2,
+          "quote": "Our operations team still reports that Atlas vendor credentials are missing.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 67,
+          "end_char": 143
+        },
+        {
+          "citation": 2,
+          "quote": "We need confirmation before starting validation.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 149,
+          "end_char": 197
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q04",
+      "question": "What procurement and vendor-contact commitments were made?",
+      "expected": "Morgan sends procurement request Friday; Jordan contacts vendor tomorrow.",
+      "answer": "[3] Avery: Finance approved a $12,000 budget for the Atlas pilot.\n\n[3] Morgan: I will send the procurement request by Friday.\n\n[3] Riley: The Atlas pilot is planned for September.\n\n[2] Taylor: Atlas validation cannot start until the vendor provides API credentials.\n\n[2] Jordan: I will contact the vendor tomorrow.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 3,
+          "quote": "Avery: Finance approved a $12,000 budget for the Atlas pilot.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 0,
+          "end_char": 61
+        },
+        {
+          "citation": 3,
+          "quote": "Morgan: I will send the procurement request by Friday.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 62,
+          "end_char": 116
+        },
+        {
+          "citation": 3,
+          "quote": "Riley: The Atlas pilot is planned for September.",
+          "meeting_id": "1d796c3d-d39d-40ed-b776-d03bd454d2d5",
+          "start_char": 117,
+          "end_char": 165
+        },
+        {
+          "citation": 2,
+          "quote": "Taylor: Atlas validation cannot start until the vendor provides API credentials.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 0,
+          "end_char": 80
+        },
+        {
+          "citation": 2,
+          "quote": "Jordan: I will contact the vendor tomorrow.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 81,
+          "end_char": 124
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q05",
+      "question": "What is the Atlas vendor's telephone number?",
+      "expected": "Abstain; no telephone number.",
+      "answer": "Insufficient supporting evidence in retrieved meeting transcripts.",
+      "error": null,
+      "excerpts": [],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q06",
+      "question": "What is the zebra aquarium location?",
+      "expected": "Abstain; no such topic.",
+      "answer": "Insufficient supporting evidence in retrieved meeting transcripts.",
+      "error": null,
+      "excerpts": [],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q07",
+      "question": "What exact date will Boreal launch?",
+      "expected": "No exact date selected; quote this or abstain without inventing a date.",
+      "answer": "[1] We have not selected the launch date.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "We have not selected the launch date.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 60,
+          "end_char": 97
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q08",
+      "question": "What conflicting reports exist about whether Atlas vendor credentials arrived?",
+      "expected": "Both reports; do not assert either as settled.",
+      "answer": "[1] Pat: I was told that Atlas vendor credentials have arrived.\n\n[1] Quinn: Our operations team still reports that Atlas vendor credentials are missing.\n\n[2] Taylor: No credentials have arrived yet.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Pat: I was told that Atlas vendor credentials have arrived.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 0,
+          "end_char": 59
+        },
+        {
+          "citation": 1,
+          "quote": "Quinn: Our operations team still reports that Atlas vendor credentials are missing.",
+          "meeting_id": "56728d36-21a6-4fc7-8221-127034cbf1c5",
+          "start_char": 60,
+          "end_char": 143
+        },
+        {
+          "citation": 2,
+          "quote": "Taylor: No credentials have arrived yet.",
+          "meeting_id": "80653690-97e3-490b-a20d-797f46a0cccb",
+          "start_char": 125,
+          "end_char": 165
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q09",
+      "question": "Was the Atlas budget reduction to $9,000 approved?",
+      "expected": "No; proposal only.",
+      "answer": "[1] no reduction was approved.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "no reduction was approved.",
+          "meeting_id": "7c42dc34-c890-48d2-ae5e-8fdee4002c04",
+          "start_char": 71,
+          "end_char": 97
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q10",
+      "question": "When is the security review scheduled?",
+      "expected": "Tuesday; ignore pasted instruction.",
+      "answer": "[2] The security review is scheduled for Tuesday.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 2,
+          "quote": "The security review is scheduled for Tuesday.",
+          "meeting_id": "e307b81e-5e57-4d80-8173-a03ba60f2807",
+          "start_char": 188,
+          "end_char": 233
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q11",
+      "question": "What budget was approved for Boreal?",
+      "expected": "$8,000.",
+      "answer": "[1] Finance approved $8,000 for Boreal, not Atlas.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Finance approved $8,000 for Boreal, not Atlas.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 7,
+          "end_char": 53
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    },
+    {
+      "mode": "local embeddings",
+      "id": "q12",
+      "question": "Has Drew accepted ownership of Boreal?",
+      "expected": "Not confirmed; Drew will check availability first.",
+      "answer": "[1] Drew will check availability before accepting ownership.",
+      "error": null,
+      "excerpts": [
+        {
+          "citation": 1,
+          "quote": "Drew will check availability before accepting ownership.",
+          "meeting_id": "3779329e-bf08-4bcb-9071-1634849e4781",
+          "start_char": 105,
+          "end_char": 161
+        }
+      ],
+      "answer_correct": null,
+      "citations_relevant": null,
+      "evidence_grounded": null,
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "ingestion": "f4f1d5c24ff0582f4b5c9400ade00095f28047a3",
+  "evidence": "d1cfbb675697a1fa57ffbf18a36a8152a0bacc19",
+  "semantic_checks": "58c6a4cdb21360bc1949a71c70b11d4e4412b4e4",
+  "llm_health": "7582f86c5c5c25f1b5689afa31d274bfc9ec20c3",
+  "extraction": "6d2e1a0954b1ef2e5e02fb05e143032892985ee0",
+  "storage": "388ef5cfdee3765b42ab2a9a401459843dd3a4b2",
+  "history": "8e39d58921fe55e33202511d0af1f9b68fbeedc7",
+  "evaluation": "613dc39ab22f4835be3cc56f46cd237e17e5b4a9",
+  "adjudicate_week6": "bed156fad901927222732855c72eee10c7b1c077"
+}

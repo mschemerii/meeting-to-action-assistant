@@ -1,0 +1,12 @@
+{
+  "extraction_cases": 10,
+  "extraction_errors": 0,
+  "persistence_errors": 0,
+  "rag_cases": 24,
+  "rag_errors": 0,
+  "reviewed_extraction_runs": 0,
+  "total_extraction_runs": 2,
+  "challenge_labels_confirmed": false,
+  "rag_reviewed": false,
+  "owned_servers_remaining": 0
+}

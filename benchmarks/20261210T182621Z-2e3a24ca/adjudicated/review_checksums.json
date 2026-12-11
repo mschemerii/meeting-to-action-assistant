@@ -1,0 +1,10 @@
+{
+  "adjudicated/challenge_Qwen3.5-4B-Q4_K_M_reviewed_metrics.json": "a2ccd5d327d80eaa7e5c394018449c5b557fe20562bc35b94ea14455959b462b",
+  "adjudicated/challenge_Qwen3.5-4B-Q4_K_M_semantic.json": "d0da9a1645d26d0caab45a1a6f2cc3ce99a070dee6429047400b36a84d49ca97",
+  "adjudicated/development_Qwen3.5-4B-Q4_K_M_reviewed_metrics.json": "4e3567a1be7cc9e09c1b15f36c96aace9fb46497d41d6d4252df703083d06084",
+  "adjudicated/development_Qwen3.5-4B-Q4_K_M_semantic.json": "3f34b0bca2dfe59dccec4b46958cf054d8eec3ec516b627eebb165a3e9702f01",
+  "adjudicated/final_metrics.json": "7ca7e3622945c143ec35eaf8c49037e2fec7d336a60b9ebc83cead38d1138de6",
+  "adjudicated/final_review.md": "740211a91f09fd61a58383165f05f392526901f6751855c46e9d513192daafba",
+  "adjudicated/rag_reviewed_metrics.json": "0a43398889283676d709ce45da33fdf4e3387c9c350c45eeb9c608e0170c35a8",
+  "adjudicated/rag_semantic.json": "41da68e15ad21028fe6c6b9d5dc864b1635dbb3bd90211f1dd14419d2a385c02"
+}

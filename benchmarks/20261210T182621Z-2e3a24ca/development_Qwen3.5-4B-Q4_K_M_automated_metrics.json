@@ -1,0 +1,170 @@
+{
+  "strict": {
+    "item_text_matching": {
+      "decisions": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "action_items": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "blockers": {
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "unresolved_questions": {
+        "tp": 0,
+        "fp": 2,
+        "fn": 2,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "overall_item_text_matching": {
+      "tp": 0,
+      "fp": 7,
+      "fn": 7,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "evidence_validity": {
+      "valid": 7,
+      "total": 7,
+      "rate": 1.0
+    },
+    "owner_accuracy_on_text_matched_actions": {
+      "correct": 0,
+      "total": 0,
+      "rate": null
+    },
+    "schema_compliance": {
+      "valid": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    "semantic_correctness": "Not measured; requires manual adjudication of predicted commitments."
+  },
+  "anchor": {
+    "overall": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "by_category": {
+      "decisions": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "action_items": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "blockers": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "unresolved_questions": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "owner_accuracy_on_anchor_matches": 1.0,
+    "deadline_accuracy_on_anchor_matches": 1.0,
+    "matched_actions": 2
+  },
+  "suggestions": {
+    "wk5-01": {
+      "decisions": [
+        [
+          0,
+          0
+        ]
+      ],
+      "action_items": [
+        [
+          0,
+          0
+        ]
+      ],
+      "blockers": [],
+      "unresolved_questions": []
+    },
+    "wk5-02": {
+      "decisions": [],
+      "action_items": [],
+      "blockers": [],
+      "unresolved_questions": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "wk5-03": {
+      "decisions": [],
+      "action_items": [],
+      "blockers": [
+        [
+          0,
+          0
+        ]
+      ],
+      "unresolved_questions": [
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "wk5-04": {
+      "decisions": [
+        [
+          0,
+          0
+        ]
+      ],
+      "action_items": [
+        [
+          0,
+          0
+        ]
+      ],
+      "blockers": [],
+      "unresolved_questions": []
+    }
+  }
+}
