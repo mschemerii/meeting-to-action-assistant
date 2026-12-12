@@ -9,7 +9,7 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 
 ## Final submission
 
-[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Final benchmark evidence](benchmarks/20261210T182621Z-2e3a24ca/) · [Final evaluation](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md)
+[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Latest benchmark](benchmarks/20261212T142341Z-3e0e882b/) · [Final evaluation](benchmarks/20261212T142341Z-3e0e882b/review.md) · [Student confirmation](benchmarks/20261211T104559Z-1b5f0b4d/student_confirmation.json)
 
 ## Current status
 
@@ -19,11 +19,15 @@ Meeting-to-Action Assistant converts meeting transcripts into evidence-supported
 - **Week 6:** Historical search/RAG merged into main; the December 10 notebook evaluation completed both retrieval modes.
 - **Week 7:** Primary implementation complete; 75 tests passed before the final shutdown correction. Final notebook evaluation completed in Week 8; post-fix desktop regression results are not independently verified.
 
-## Set up and run
+## Set up and run (macOS)
 
-From the project directory (Python 3.12 required):
+### 1. Prerequisites and installation
+
+Install Git, Python 3.12 and Homebrew if llama-server is not already installed. Access to this private repository is required. Initial downloads need network access and sufficient disk space and RAM.
 
 ```bash
+git clone https://github.com/mschemerii/meeting-to-action-assistant.git
+cd meeting-to-action-assistant
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -32,17 +36,74 @@ bash scripts/setup_local_runtime.sh
 bash scripts/start_app.sh
 ```
 
-The launcher uses the project's virtual environment and starts the GUI with a managed local llama.cpp process. In **Configuration**, choose the local server executable and the **Qwen3.5-4B-Q4_K_M.gguf** model, then **Save Configuration** and restart. The saved model identifier must match the model exposed by the local server (check `http://127.0.0.1:8080/v1/models`). The 0.8B GGUF remains a research baseline.
+The setup script installs/copies llama-server and verifies/downloads both Qwen models; BGE is separate. See [runtime notes](runtime/llama.cpp/README.md) for Homebrew shared libraries. Use `bash scripts/migrate_local_assets.sh` to migrate existing assets without overwriting them.
 
-Stop an unrelated process already using the configured port (default 8080) before starting the managed server. The application does not terminate unrelated servers. See [runtime notes](runtime/llama.cpp/README.md) for shared-library limitations. Use `bash scripts/migrate_local_assets.sh` to copy existing assets without overwriting them.
+### 2. Configuration
 
-Test the Python project with:
+In **Configuration**, select the following values (paths relative to repository root; browse to absolute paths as needed).
+
+| Setting | Value |
+|---|---|
+| Database | `data/meeting_to_action.sqlite3` |
+| Base URL | `http://127.0.0.1:8080/v1` |
+| Model ID | `Qwen3.5-4B-Q4_K_M.gguf` |
+| llama-server | `runtime/llama.cpp/llama-server` |
+| GGUF | `models/Qwen3.5-4B-Q4_K_M.gguf` |
+
+1. Select **Initialize / Check Schema**, then **Test Database**. Back up an existing database before migration.
+2. Select the runtime and model with **Browse Binary…** and **Browse GGUF…**; click **Refresh Local Files**.
+3. Enter the local endpoint and model ID, then **Save Configuration**.
+4. Select **Start llama.cpp**, or **Restart Managed Server** if already running. Wait for Ready and select **Test LLM Response**. Save the populated advertised model ID if needed.
+5. On subsequent launches the saved model starts automatically. For offline startup use `MEETING_TO_ACTION_AUTO_START_LLAMA=0 .venv/bin/python -m meeting_to_action`.
+
+If port 8080 is occupied, stop the unrelated process yourself or choose an unused loopback port. The app terminates only its own managed server.
+
+### 3. Optional BGE semantic retrieval
+
+The desktop setup script does not install BGE. Obtain the exact file and checksum from the model manifest in the [final notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb), placing `bge-small-en-v1.5-q8_0.gguf` in `models/`. The notebook automates verified downloads. In a separate terminal at the repository root, start a compatible embedding server:
+
+```bash
+./runtime/llama.cpp/llama-server \
+  --host 127.0.0.1 --port 8081 \
+  -m models/bge-small-en-v1.5-q8_0.gguf \
+  --alias bge-small-en-v1.5-q8_0.gguf \
+  --embedding --pooling cls -c 2048 -b 2048 -ub 2048 -ngl 0
+```
+
+In **Search History**, enter `http://127.0.0.1:8081/v1` and the BGE model ID in the optional embedding fields. Leave both fields blank for lexical retrieval. The separate server must be stopped manually. This command follows the notebook configuration; desktop execution was not rerun for this documentation update.
+
+### 4. Usage
+
+- **Meetings:** Select **Import Transcript**, choose TXT, DOCX or selectable-text PDF, select a meeting, and click **Process Selected Meeting**. Review extracted items against original evidence.
+- **Action Items:** Filter by status, description, owner, source filename or due date. Select an action and click **Complete** or **Reopen**; inspect **Status History**. Double-click to navigate to evidence.
+- **Search History:** Enter a question and select **Search and Answer**. Review the answer and source passages; open a passage to inspect the original transcript.
+- **Shutdown:** Close normally or use **Stop Managed Server** to stop Qwen. Separately launched embedding processes require manual shutdown.
+
+### 5. Tests and reproducibility
 
 ```bash
 python -m pytest -q
+python scripts/run_week5_evaluation.py
+python scripts/run_week6_evaluation.py --retrieval-only
+python scripts/run_week6_evaluation.py
 ```
 
-A model health response or a passing mocked test is **not** evidence of real extraction accuracy.
+Live benchmarks require the configured local Qwen server; add `--embedding-url http://127.0.0.1:8081/v1 --embedding-model bge-small-en-v1.5-q8_0.gguf` to the Week 6 command for the dense comparison. Reading the executed final notebook requires no inference. To repeat, run the main cells in order, skipping the separate challenge repeat unless deliberately repeating it. Each new run requires its own review.
+
+## Documentation and benchmark data
+
+| Resource | Purpose |
+|---|---|
+| [Architecture](docs/architecture.md) | System design |
+| [Database](docs/database.md) | Persistence and schema |
+| [Week 5](docs/week5.md) / [Week 6](docs/week6.md) | Extraction and RAG |
+| [Week 7](docs/week7.md) / [Week 8 test plan](docs/week8-test-plan.md) | Lifecycle and evaluation plan |
+| [Git synchronization](docs/git-sync.md) | Repository workflow |
+| [Model guide](models/README.md) / [Runtime guide](runtime/llama.cpp/README.md) | Local assets |
+| [Notebook index](notebooks/README.md) | Supporting experiments |
+| [Development fixtures](data/week5_labeled_examples.json) / [Challenge fixtures](data/challenge_labeled_examples.json) / [RAG fixtures](data/week6_rag_examples.json) | Frozen synthetic benchmarks |
+| [Benchmark index](benchmarks/README.md) | Historical runs |
+| [December 12](benchmarks/20261212T142341Z-3e0e882b/) / [December 11](benchmarks/20261211T104559Z-1b5f0b4d/) / [December 10](benchmarks/20261210T182621Z-2e3a24ca/) | Separate benchmark evidence and reviews |
 
 ## Implemented features
 
@@ -61,14 +122,19 @@ Imported files beyond the 24,000-character extraction limit are rejected at proc
 
 ## Evaluation findings
 
-### Latest benchmark — December 11, 2026
+### Latest benchmark — December 12, 2026
 
-The latest saved run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation remains pending. See [latest review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
+The latest execution completed 10 reported extraction cases and 24 RAG combinations with zero recorded errors. All 40 extraction category rows and 24 RAG answers/citation spans match the December 11 reviewed outputs except regenerated meeting UUIDs. Semantic F1: 1.000 development and 0.824 challenge; lexical accuracy 10/12 and BGE 12/12. See [latest review](benchmarks/20261212T142341Z-3e0e882b/review.md). The latest outputs were assistant-reviewed; December 11 judgments and frozen challenge labels were student-confirmed. The original December 12 ZIP is not yet archived.
+
+
+### Historical benchmark — December 11, 2026
+
+The December 11 run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation was recorded December 12. See [December 11 review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
 
 
 ### Final benchmark — December 10, 2026
 
-Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat is the latest submission execution. Its complete printed predictions were separately reviewed; the original ZIP remains unavailable. See [latest evaluation](benchmarks/20261211T104559Z-1b5f0b4d/review.md).
+Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat was student-confirmed on December 12; its original ZIP was supplied but has not yet been committed. December 12 is the latest submission execution. See [latest evaluation](benchmarks/20261211T104559Z-1b5f0b4d/review.md).
 
 
 ### Week 4 local model comparison

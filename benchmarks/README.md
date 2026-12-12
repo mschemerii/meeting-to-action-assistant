@@ -22,3 +22,7 @@ The Qwen 4B + BGE run completed 10 extraction cases and 24 RAG cases with no rec
 ## December 11 latest submission benchmark
 
 [Notebook-derived evidence and semantic review](20261211T104559Z-1b5f0b4d/review.md) · [Metrics](20261211T104559Z-1b5f0b4d/metrics.json) · [Extraction judgments](20261211T104559Z-1b5f0b4d/extraction_review.json) · [RAG judgments](20261211T104559Z-1b5f0b4d/rag_review.json). The original December 11 ZIP has not been supplied. The December 10 original archive and review remain intact.
+
+## December 12 latest execution
+
+[Notebook-derived review](20261212T142341Z-3e0e882b/review.md) and [metrics](20261212T142341Z-3e0e882b/metrics.json). The December 11 [student confirmation](20261211T104559Z-1b5f0b4d/student_confirmation.json) is recorded separately. December 12 raw ZIP is not yet supplied; December 11 original ZIP is supplied but not yet committed.
