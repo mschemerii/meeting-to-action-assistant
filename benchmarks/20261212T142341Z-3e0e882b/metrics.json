@@ -1,0 +1,90 @@
+{
+  "run_id": "20261212T142341Z-3e0e882b",
+  "source_notebook_commit": "07ef339666061fb6d6293dffa4d1c8da12aa007e",
+  "source_notebook": "notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb",
+  "evidence_kind": "Complete saved notebook prediction displays; all 40 extraction category rows match December 11, and all 24 answers and citation text/offsets match after excluding regenerated meeting UUIDs.",
+  "review_type": "Assistant-assisted comparison and semantic review of December 12 saved outputs; December 11 judgments student-confirmed; December 12 predictions not separately student-attested.",
+  "student_confirmed": false,
+  "execution": {
+    "extraction_cases": 10,
+    "rag_cases": 24,
+    "extraction_errors": 0,
+    "persistence_errors": 0,
+    "rag_errors": 0,
+    "owned_servers_remaining": 0,
+    "challenge_executed_twice": true,
+    "challenge_reported_results": "second execution"
+  },
+  "extraction": {
+    "development": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "owner_correct": 2,
+      "owner_total": 2,
+      "deadline_correct": 2,
+      "deadline_total": 2
+    },
+    "challenge": {
+      "tp": 7,
+      "fp": 1,
+      "fn": 2,
+      "precision": 0.875,
+      "recall": 0.7777777777777778,
+      "f1": 0.8235294117647058,
+      "owner_correct": 2,
+      "owner_total": 2,
+      "deadline_correct": 2,
+      "deadline_total": 2
+    }
+  },
+  "automated": {
+    "development": {
+      "strict_f1": 0,
+      "anchor_f1": 1,
+      "mean_inference_seconds": 92.372,
+      "schema_compliance": 1,
+      "evidence_validity": 1
+    },
+    "challenge": {
+      "strict_f1": 0.235,
+      "anchor_f1": 0.824,
+      "mean_inference_seconds": 61.631,
+      "schema_compliance": 1,
+      "evidence_validity": 1
+    }
+  },
+  "rag": {
+    "lexical cosine": {
+      "answer_correct": 10,
+      "total": 12,
+      "precision_at_5": 0.22,
+      "recall_at_5": 1,
+      "mrr": 0.8833333333333333,
+      "citation_validity_reported": 1,
+      "citations_checked": 16,
+      "citation_relevance_correct": 8,
+      "citation_relevance_total": 10,
+      "unanswerable_correct_abstention": 2,
+      "unanswerable_total": 2
+    },
+    "local embeddings": {
+      "answer_correct": 12,
+      "total": 12,
+      "precision_at_5": 0.22,
+      "recall_at_5": 1,
+      "mrr": 0.9,
+      "citation_validity_reported": 1,
+      "citations_checked": 18,
+      "citation_relevance_correct": 8,
+      "citation_relevance_total": 10,
+      "unanswerable_correct_abstention": 2,
+      "unanswerable_total": 2
+    }
+  },
+  "limitations": "Original December 12 export ZIP not supplied; raw traces and candidate lists not independently verified. Small synthetic repeat benchmark, not blind; no controlled latency comparison.",
+  "challenge_labels_confirmed": true
+}

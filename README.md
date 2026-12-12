@@ -6,9 +6,9 @@ A local-first macOS application that extracts confirmed decisions, commitments, 
 
 ## Final submission
 
-[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Supporting notebooks](notebooks/README.md) · [Latest notebook evaluation (December 11)](benchmarks/20261211T104559Z-1b5f0b4d/review.md) · [December 10 archived benchmark](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md)
+[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Supporting notebooks](notebooks/README.md) · [Latest notebook evaluation (December 12)](benchmarks/20261212T142341Z-3e0e882b/review.md) · [December 11 student confirmation](benchmarks/20261211T104559Z-1b5f0b4d/student_confirmation.json) · [December 10 archived benchmark](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md)
 
-The notebook experiments and the expanded 24-meeting desktop evaluation use different datasets and must be interpreted separately. Student confirmation of the December 10 and 11 semantic judgments remains pending.
+The notebook experiments and the expanded 24-meeting desktop evaluation use different datasets and must be interpreted separately. The December 11 judgments and frozen challenge labels were student-confirmed on December 12. The December 12 repeat review has not been separately student-attested; the December 10 review remains historical.
 
 ## Download
 
@@ -156,14 +156,19 @@ python -m meeting_to_action.evaluation \
   data/week5_baseline_adjudication.json
 ```
 
-### Latest benchmark — December 11, 2026
+### Latest benchmark — December 12, 2026
 
-The latest saved run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation remains pending. See [latest review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
+The latest execution completed 10 reported extraction cases and 24 RAG combinations with zero recorded errors. All 40 extraction category rows and 24 RAG answers/citation spans match the December 11 reviewed outputs except regenerated meeting UUIDs. Semantic F1: 1.000 development and 0.824 challenge; lexical accuracy 10/12 and BGE 12/12. See [latest review](benchmarks/20261212T142341Z-3e0e882b/review.md). The latest outputs were assistant-reviewed; December 11 judgments and frozen challenge labels were student-confirmed. The original December 12 ZIP is not yet archived.
+
+
+### Historical benchmark — December 11, 2026
+
+The December 11 run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation was recorded December 12. See [December 11 review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
 
 
 ### Final benchmark — December 10, 2026
 
-Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat is the latest submission execution. Its complete printed predictions were separately reviewed; the original ZIP remains unavailable. See [latest evaluation](benchmarks/20261211T104559Z-1b5f0b4d/review.md).
+Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat was student-confirmed on December 12; its original ZIP was supplied but has not yet been committed. December 12 is the latest submission execution. See [latest evaluation](benchmarks/20261212T142341Z-3e0e882b/review.md).
 
 These notebook results use the smaller historical-search fixture, not the expanded 24-meeting corpus below. The retrieval rankings and answer accuracy are distinct measures.
 

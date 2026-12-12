@@ -1,0 +1,9 @@
+{
+  "run_id": "20261211T104559Z-1b5f0b4d",
+  "student": "Michael Schemer",
+  "confirmed_on": "2026-12-12",
+  "student_confirmed": true,
+  "challenge_labels_confirmed": true,
+  "statement": "I confirm the December 11 semantic evaluation judgments and challenge dataset reference labels.",
+  "scope": "December 11 semantic judgments and frozen challenge reference labels; not a separate attestation of December 12 predictions."
+}
