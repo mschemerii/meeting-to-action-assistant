@@ -122,16 +122,30 @@ def test_wk5_04_mixed_statements_preserve_valid_decision_and_action(monkeypatch)
     expected = {key: case[key] for key in
                 ("decisions", "action_items", "blockers", "unresolved_questions")}
 
+    review_calls = []
+
     def fake_request(url, data=None, timeout=30):
         if url.endswith("/models"):
             return {"data": [{"id": "model"}]}
-        assert "independently" in data["messages"][0]["content"]
+        schema = data["response_format"]["schema"]
+        if "reviews" in schema["properties"]:
+            candidates = json.loads(data["messages"][1]["content"])["candidates"]
+            for candidate in candidates:
+                assert candidate["category"] in ("decisions", "action_items")
+                assert candidate["passages"]
+                review_calls.append(candidate)
+            result = {"reviews":[{"id":candidate["id"],"verdict":"keep","reason":"supported","support_id":None} for candidate in candidates]}
+        else:
+            assert "independently" in data["messages"][0]["content"]
+            result = expected
         return {"choices": [{"finish_reason": "stop",
-                             "message": {"content": json.dumps(expected)}}]}
+                             "message": {"content": json.dumps(result)}}]}
 
     monkeypatch.setattr(extraction, "_json_request", fake_request)
     outcome = extraction.extract_meeting(case["transcript"],
                                          "http://127.0.0.1:8080/v1")
+    assert any(c["category"] == "decisions" for c in review_calls)
+    assert all(a["rule"] != "semantic_review_unavailable" for a in outcome["semantic_review"])
     assert outcome["schema_valid"]
     assert not outcome["rejected"]
     assert len(outcome["verified"]["decisions"]) == 1

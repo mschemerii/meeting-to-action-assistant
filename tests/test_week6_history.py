@@ -108,3 +108,25 @@ def test_changed_chunk_invalidates_vector(tmp_path, monkeypatch):
     assert batches == ["budget", "Revised budget"]
     with history._connection(path) as conn:
         assert conn.execute("SELECT count(*) FROM chunk_embeddings").fetchone()[0] == 2
+
+
+@pytest.mark.parametrize("recover",[True,False])
+def test_malformed_history_json_retry(tmp_path,monkeypatch,recover):
+    path=database(tmp_path)
+    calls=[]
+    def request(url,data=None,timeout=30):
+        if url.endswith("/models"):
+            return {"data":[{"id":"chat"}]}
+        calls.append(data["response_format"])
+        content=json.dumps({"excerpts":[{"citation":1,"quote":"Finance approved $5000"}]}) if recover and len(calls)==2 else '{"excerpts":['
+        return {"choices":[{"message":{"content":content}}]}
+    monkeypatch.setattr(history,"_json_request",request)
+    if recover:
+        result=history.answer_history(path,"budget","http://localhost:8080/v1")
+        assert result["generation_attempts"]==2
+        assert len(result["generation_errors"])==1
+        assert "Finance approved $5000" in result["answer"]
+    else:
+        with pytest.raises(ValueError,match="after two attempts"):
+            history.answer_history(path,"budget","http://localhost:8080/v1")
+    assert len(calls)==2 and all("schema" in call for call in calls)

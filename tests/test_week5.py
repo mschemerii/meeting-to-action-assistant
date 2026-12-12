@@ -9,7 +9,7 @@ from meeting_to_action.evidence import match_evidence, validate_extraction
 from meeting_to_action.storage import (
     initialize_database, import_meeting, list_meetings, get_meeting,
     save_extraction, get_extraction, list_action_items, set_processing_status,
-    database_health,
+    database_health, DDL, SCHEMA_VERSION,
 )
 
 
@@ -71,16 +71,15 @@ def test_schema_and_unsupported_evidence():
 
 def test_migration_preserves_legacy_records(tmp_path):
     db = tmp_path / "legacy.sqlite3"
-    initialize_database(db)
+    # Construct a genuine v1 database, not a current schema relabeled v1.
     with sqlite3.connect(db) as conn:
-        conn.execute("DELETE FROM meeting_processing")
-        conn.execute("DROP TABLE meeting_processing")
+        conn.executescript(DDL)
         conn.execute("PRAGMA user_version = 1")
         conn.execute("""INSERT INTO meetings(id,title,transcript_text)
                         VALUES('legacy','Old record','Historical transcript')""")
     initialize_database(db)
     with sqlite3.connect(db) as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         assert conn.execute("SELECT transcript_text FROM meetings WHERE id='legacy'").fetchone()[0] == "Historical transcript"
         assert conn.execute("SELECT name FROM sqlite_master WHERE name='meeting_processing'").fetchone()
 
@@ -98,7 +97,7 @@ def test_import_duplicate_and_restart_persistence(tmp_path):
         "action_items": [], "blockers": [], "unresolved_questions": []}}
     set_processing_status(db, first, "processing", "Qwen3.5-4B")
     save_extraction(db, first, result)
-    assert database_health(db)["schema_version"] == 2
+    assert database_health(db)["schema_version"] == SCHEMA_VERSION
     assert len(get_extraction(db, first)["decisions"]) == 1
     assert get_meeting(db, first)["transcript_text"] == source.transcript_text
     assert list_meetings(db)[0]["status"] == "completed"

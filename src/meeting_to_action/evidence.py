@@ -10,6 +10,49 @@ TEXT_KEYS = {"decisions": "statement", "action_items": "description",
              "blockers": "description", "unresolved_questions": "question"}
 
 
+def extraction_schema():
+    """JSON Schema for constrained generation; validation remains independent."""
+    properties = {}
+    for kind in KINDS:
+        fields = {TEXT_KEYS[kind]: {"type": "string"}, "evidence": {"type": "string"}}
+        if kind == "action_items":
+            fields.update({key: {"anyOf": [{"type": "string"}, {"type": "null"}]}
+                           for key in ("owner", "due_date")})
+        properties[kind] = {"type": "array", "items": {"type": "object",
+                            "properties": fields, "required": list(fields),
+                            "additionalProperties": False}}
+    return {"type": "object", "properties": properties, "required": list(KINDS),
+            "additionalProperties": False}
+
+
+def structural_errors(payload):
+    """Check the complete raw object before quotation verification."""
+    if not isinstance(payload, dict) or set(payload) != set(KINDS):
+        return ["Extraction JSON must contain exactly: " + ", ".join(KINDS)]
+    errors = []
+    for kind in KINDS:
+        items = payload[kind]
+        if not isinstance(items, list):
+            errors.append(f"{kind} must be an array")
+            continue
+        expected = {TEXT_KEYS[kind], "evidence"}
+        if kind == "action_items":
+            expected |= {"owner", "due_date"}
+        for index, item in enumerate(items):
+            label = f"{kind}[{index}]"
+            if not isinstance(item, dict) or set(item) != expected:
+                errors.append(f"{label}: invalid fields")
+                continue
+            for key in expected:
+                value = item[key]
+                if key in ("owner", "due_date") and value is None:
+                    continue
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(f"{label}: {key} must be a nonempty string" +
+                                  (" or null" if key in ("owner", "due_date") else ""))
+    return errors
+
+
 @dataclass(frozen=True)
 class EvidenceMatch:
     quotation: str
@@ -21,17 +64,21 @@ def match_evidence(transcript: str, quotation: str) -> EvidenceMatch | None:
     """Locate quoted words with flexible whitespace, retaining source offsets."""
     if not isinstance(quotation, str) or not quotation.strip():
         return None
+    # Only one-to-one typographic equivalents: original offsets remain exact.
+    punctuation = str.maketrans({"’": "\u0027", "‘": "\u0027", "“": '"', "”": '"', "‐": "-", "‑": "-"})
+    normalized = transcript.translate(punctuation)
     candidates = [quotation.strip()]
     # Allow the model to add an unneeded speaker prefix, but never change words.
     without_label = re.sub(r"^[\w .'-]{1,60}:\s*", "", quotation.strip())
-    if without_label != candidates[0]:
+    # Never strip a real speaker identity or timestamp to make a false attribution match.
+    if without_label != candidates[0] and quotation.strip().lower().startswith("speaker:"):
         candidates.append(without_label)
     for candidate in candidates:
-        tokens = re.findall(r"\S+", candidate)
+        tokens = re.findall(r"\S+", candidate.translate(punctuation))
         if not tokens:
             continue
         pattern = r"\s+".join(re.escape(token) for token in tokens)
-        result = re.search(pattern, transcript)
+        result = re.search(pattern, normalized)
         if result:
             return EvidenceMatch(transcript[result.start():result.end()],
                                  result.start(), result.end())
