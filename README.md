@@ -4,16 +4,22 @@ Michael Schemer | Maryville University | DSCI 598 Capstone | December 2026
 
 A local-first macOS application that extracts confirmed decisions, commitments, owners, blockers and unresolved questions from meeting transcripts; retains source evidence; tracks tasks and sprints; and produces operational reports. Research question: how reliably can a local LLM distinguish confirmed commitments from suggestions and ambiguous dialogue?
 
+## Final submission
+
+[Primary capstone notebook](notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) · [Supporting notebooks](notebooks/README.md) · [Latest notebook evaluation (December 11)](benchmarks/20261211T104559Z-1b5f0b4d/review.md) · [December 10 archived benchmark](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md)
+
+The notebook experiments and the expanded 24-meeting desktop evaluation use different datasets and must be interpreted separately. Student confirmation of the December 10 and 11 semantic judgments remains pending.
+
 ## Download
 
 Requires authorized access to the private GitHub repository, macOS, Python 3.12, Homebrew, internet for initial dependency/model downloads, and sufficient disk and memory for both models. Install Python 3.12 using Homebrew if needed (`brew install python@3.12`). No cloud inference is used.
 
 ```bash
-git clone --branch feature/week8-final-evaluation https://github.com/mschemerii/meeting-to-action-assistant.git
+git clone https://github.com/mschemerii/meeting-to-action-assistant.git
 cd meeting-to-action-assistant
 ```
 
-Alternatively download the ZIP of the final feature branch in GitHub, extract it and open a terminal in that directory. Git-based evaluation provenance requires a Git clone. After the student's approved merge, use main instead. Do not publish the repository.
+Alternatively download the ZIP of the main branch in GitHub, extract it and open a terminal in that directory. Git-based evaluation provenance requires a Git clone. Do not publish the repository.
 
 ## Install
 
@@ -111,6 +117,56 @@ The smaller model completed the measured inference workload in approximately 45.
 
 Week 4 exposed the limitations of exact-evidence matching and motivated separate semantic adjudication in Week 5. Four synthetic transcripts are insufficient to establish generalization. The [comparison notebook](notebooks/week4_model_comparison.ipynb) preserves the scoring method and printed decision/action results; [notebook documentation](notebooks/README.md) records the historical aggregate scores and timings. The original raw comparison JSON is not available in the accessible repository, so no new semantic score is assigned to this run.
 
+### Week 5 local Qwen3.5-4B experiments
+
+These are separate **reviewed semantic item-level** results (the final run was assistant-reviewed and student-confirmed; the two preceding runs were assistant-reviewed) on four synthetic meeting transcripts with seven reference items. The figures must not be confused with the automatic normalized-text comparison.
+
+| Local run | Semantic TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Initial Week 5 prompt | 6 | 3 | 1 | 0.667 | 0.857 | **0.750** |
+| First classification refinement | 5 | 0 | 2 | 1.000 | 0.714 | **0.833** |
+| WK5-04-focused refinement | 4 | 0 | 3 | 1.000 | 0.571 | **0.727** |
+| Balanced prompt | 7 | 2 | 0 | 0.778 | 1.000 | **0.875** |
+| Initial semantic checks | 7 | 1 | 0 | 0.875 | 1.000 | **0.933** |
+| Final semantic checks | 7 | 0 | 0 | 1.000 | 1.000 | **1.000** |
+
+The first refinement improved precision but missed the WK5-04 approval and action. The following refinement recovered both WK5-04 items, yet missed the open question in WK5-02 and both the blocker and open question in WK5-03. The results show **non-monotonic prompt performance**; the last iteration is not necessarily the best model configuration.
+
+All six observed runs returned valid schemas and evidence-backed predicted items. This establishes structural behavior on these examples, **not** robust semantic accuracy. Original Week 5 baseline predictions and manual adjudication are retained as `data/week5_baseline_predictions.json` and `data/week5_baseline_adjudication.json`. See [Week 5 evaluation notes](docs/week5.md).
+
+### Repeat the Week 5 benchmark
+
+Use a running Qwen3.5-4B local server, and saved matching configuration:
+
+```bash
+git switch main
+git pull --ff-only origin main
+python -m pytest -q
+python scripts/run_week5_evaluation.py
+```
+
+Each new local run writes predictions and automated metrics into its **own** ignored directory under `results/week5/run_.../`. The evaluator does not infer semantic matches. A person must independently review new predictions before calculating a new semantic F1.
+
+To reproduce the preserved **initial** Week 5 text and semantic baselines without inference:
+
+```bash
+python -m meeting_to_action.evaluation \
+  data/week5_labeled_examples.json \
+  data/week5_baseline_predictions.json \
+  data/week5_baseline_adjudication.json
+```
+
+### Latest benchmark — December 11, 2026
+
+The latest saved run repeats development F1 1.000 and challenge F1 0.824, lexical answer accuracy 10/12 and BGE answer accuracy 12/12. No inference or persistence errors were recorded. Student confirmation remains pending. See [latest review](benchmarks/20261211T104559Z-1b5f0b4d/review.md); the December 10 archive is a historical comparison.
+
+
+### Final benchmark — December 10, 2026
+
+Qwen 4B and BGE completed 10 extraction cases and 24 RAG experiments without recorded inference or persistence errors. Post-run assistant-assisted review: development F1 1.000, challenge F1 0.824, lexical answer correctness 10/12, BGE 12/12; both modes have precision@5 0.220, recall@5 1.000 and citation relevance 8/10. All 34 citation offsets were valid. Student confirmation remains pending. The challenge is a repeat evaluation, not a new blind holdout. See [final metrics](benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_metrics.json). The December 11 repeat is the latest submission execution. Its complete printed predictions were separately reviewed; the original ZIP remains unavailable. See [latest evaluation](benchmarks/20261211T104559Z-1b5f0b4d/review.md).
+
+These notebook results use the smaller historical-search fixture, not the expanded 24-meeting corpus below. The retrieval rankings and answer accuracy are distinct measures.
+
 ### Week 8 expanded evaluation
 
 The 24-meeting synthetic longitudinal corpus has six development and 18 candidate held-out extraction meetings. Full-corpus RAG uses 14 questions per mode. At revision 1d1ccb8, all 28 managed RAG executions completed; lexical/dense recall@5 was 52.78%/29.86% and citation validity 15/15 and 12/12. Mean retrieval latency was 23.34/263.20 ms. Literal citation validity is not semantic correctness. At revision 1815b25 the student reported 142 regression tests passed and all eight prioritized corrective desktop checks passed. This was not a rerun of all 55 original acceptance checks.
@@ -125,7 +181,7 @@ Use a new output directory; never re-freeze altered held-out data to claim repro
 
 ## Documentation and submission
 
-All five documents are committed to the final feature branch.
+All five documents are included in the final project.
 
 | Deliverable | Status |
 |---|---|
@@ -138,7 +194,9 @@ All five documents are committed to the final feature branch.
 ### Supporting evaluation records
 
 - [Historical evaluation record](docs/week8.md), [Week 5](docs/week5.md), [Week 6](docs/week6.md)
-- [Archived notebook benchmark](benchmarks/README.md)
+- [Archived notebook benchmarks](benchmarks/README.md)
+- [Week 7 implementation and acceptance](docs/week7.md), [Week 8 test plan](docs/week8-test-plan.md)
+- [Notebook portfolio](notebooks/README.md)
 
 ## Privacy and limitations
 

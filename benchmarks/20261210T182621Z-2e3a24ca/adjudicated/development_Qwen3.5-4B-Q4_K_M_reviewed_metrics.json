@@ -1,0 +1,56 @@
+{
+  "method": "assistant_adjudicated_equivalent_items",
+  "by_category": {
+    "decisions": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "action_items": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "blockers": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "unresolved_questions": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "overall": {
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "owner_accuracy_on_semantic_matches": {
+    "correct": 2,
+    "total": 2,
+    "rate": 1.0
+  },
+  "due_date_accuracy_on_semantic_matches": {
+    "correct": 2,
+    "total": 2,
+    "rate": 1.0
+  },
+  "student_confirmed": false
+}

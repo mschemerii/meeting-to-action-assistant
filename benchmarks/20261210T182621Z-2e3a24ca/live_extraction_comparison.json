@@ -1,0 +1,32 @@
+[
+  {
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "split": "development",
+    "cases": 4,
+    "errors": 0,
+    "persistence_errors": 0,
+    "strict_precision": 0.0,
+    "strict_recall": 0.0,
+    "strict_F1": 0.0,
+    "anchor_F1_not_semantic": 1.0,
+    "schema_compliance": 1.0,
+    "evidence_validity": 1.0,
+    "mean_inference_seconds": 102.08025040624989,
+    "startup_seconds": 5.674787853999987
+  },
+  {
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "split": "challenge",
+    "cases": 6,
+    "errors": 0,
+    "persistence_errors": 0,
+    "strict_precision": 0.25,
+    "strict_recall": 0.2222,
+    "strict_F1": 0.2353,
+    "anchor_F1_not_semantic": 0.823529411764706,
+    "schema_compliance": 1.0,
+    "evidence_validity": 1.0,
+    "mean_inference_seconds": 69.63866999316663,
+    "startup_seconds": 11.568240737999986
+  }
+]

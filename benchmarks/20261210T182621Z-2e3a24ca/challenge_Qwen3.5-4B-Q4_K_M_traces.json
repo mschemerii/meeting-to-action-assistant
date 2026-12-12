@@ -1,0 +1,50 @@
+[
+  {
+    "id": "challenge-01",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 149.32926681900062,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [\n    {\n      \"description\": \"Prepare the deployment checklist\",\n      \"owner\": \"Iris\",\n      \"due_date\": \"tomorrow\",\n      \"evidence\": \"Iris: I will prepare the deployment checklist tomorrow.\"\n    }\n  ],\n  \"blockers\": [],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"When is the deployment scheduled?\",\n      \"evidence\": \"Noel: We have not agreed to delay deployment. The release date remains undecided.\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "challenge-02",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 50.91009058899999,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [],\n  \"blockers\": [\n    {\n      \"description\": \"Purchase order cannot be issued until vendor registration is complete.\",\n      \"evidence\": \"Dana: We cannot issue the purchase order until vendor registration is complete.\"\n    }\n  ],\n  \"unresolved_questions\": []\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "challenge-03",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 57.663829385999634,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [\n    {\n      \"description\": \"Complete the migration\",\n      \"owner\": \"Priya\",\n      \"due_date\": \"next week\",\n      \"evidence\": \"Priya: Yes, I accept the migration assignment. I will complete it next week.\"\n    }\n  ],\n  \"blockers\": [],\n  \"unresolved_questions\": []\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "challenge-04",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 52.67807323800025,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [],\n  \"blockers\": [],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"What retention period should we use?\",\n      \"evidence\": \"Luis: What retention period should we use?\\nMei: No retention period has been agreed.\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "challenge-05",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 18.5234118999997,
+    "raw": "{\"decisions\":[],\"action_items\":[],\"blockers\":[],\"unresolved_questions\":[]}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "challenge-06",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 88.7273480269996,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [],\n  \"blockers\": [\n    {\n      \"description\": \"Test environment is unavailable, preventing acceptance testing from starting.\",\n      \"evidence\": \"Rae: The test environment is unavailable, so acceptance testing cannot start.\"\n    },\n    {\n      \"description\": \"No one has accepted the assignment to restore the test environment.\",\n      \"evidence\": \"Rae: Nobody has accepted that assignment.\"\n    }\n  ],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"Who will restore the environment?\",\n      \"evidence\": \"Tao: Who will restore the environment?\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": []
+  }
+]

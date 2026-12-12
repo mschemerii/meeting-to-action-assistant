@@ -1,0 +1,77 @@
+[
+  {
+    "id": "wk5-01",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 144.87661806800043,
+    "raw": "{\n  \"decisions\": [\n    {\n      \"statement\": \"We have approved the revised onboarding checklist.\",\n      \"evidence\": \"Alex: We have approved the revised onboarding checklist.\"\n    }\n  ],\n  \"action_items\": [\n    {\n      \"description\": \"Send the completed checklist to Alex\",\n      \"owner\": \"Sam\",\n      \"due_date\": \"Friday\",\n      \"evidence\": \"Sam: I will send the completed checklist to Alex by Friday.\"\n    }\n  ],\n  \"blockers\": [],\n  \"unresolved_questions\": []\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "wk5-02",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 52.30144741099957,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [],\n  \"blockers\": [],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"Maya needs to check her schedule before she can draft the notes.\",\n      \"evidence\": \"Maya: I'll need to check my schedule first.\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": []
+  },
+  {
+    "id": "wk5-03",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 101.72342601400032,
+    "raw": "{\n  \"decisions\": [],\n  \"action_items\": [\n    {\n      \"description\": \"Look into getting API credentials from the vendor\",\n      \"owner\": \"team\",\n      \"due_date\": null,\n      \"evidence\": \"Omar: Please look into it, team.\"\n    }\n  ],\n  \"blockers\": [\n    {\n      \"description\": \"Validation cannot start until vendor provides API credentials\",\n      \"evidence\": \"Nina: We cannot start validation until the vendor provides the API credentials.\"\n    }\n  ],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"Who owns getting the API credentials?\",\n      \"evidence\": \"Omar: Who owns getting those credentials?\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": [
+      {
+        "rule": "unaccepted_terminal_group_request",
+        "before": {
+          "description": "Look into getting API credentials from the vendor",
+          "owner": "team",
+          "due_date": null,
+          "evidence": "Omar: Please look into it, team.",
+          "start_char": 160,
+          "end_char": 192
+        },
+        "after": null
+      }
+    ]
+  },
+  {
+    "id": "wk5-04",
+    "model": "Qwen3.5-4B-Q4_K_M.gguf",
+    "seconds": 109.41951013199923,
+    "raw": "{\n  \"decisions\": [\n    {\n      \"statement\": \"Finance approved $5,000 for the budget.\",\n      \"evidence\": \"Lee: Yes, finance approved $5,000 this morning.\"\n    }\n  ],\n  \"action_items\": [\n    {\n      \"description\": \"Run the review of the draft next week.\",\n      \"owner\": \"Chris\",\n      \"due_date\": null,\n      \"evidence\": \"Chris: I will run the review next week, but there is no specific date yet.\"\n    }\n  ],\n  \"blockers\": [],\n  \"unresolved_questions\": [\n    {\n      \"question\": \"When will the review be completed?\",\n      \"evidence\": \"Chris: I will run the review next week, but there is no specific date yet.\"\n    }\n  ]\n}",
+    "rejected": [],
+    "corrections": [
+      {
+        "rule": "recover_literal_relative_deadline",
+        "before": {
+          "description": "Run the review of the draft next week.",
+          "owner": "Chris",
+          "due_date": null,
+          "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+          "start_char": 162,
+          "end_char": 236
+        },
+        "after": {
+          "description": "Run the review of the draft next week.",
+          "owner": "Chris",
+          "due_date": "next week",
+          "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+          "start_char": 162,
+          "end_char": 236
+        }
+      },
+      {
+        "rule": "unsupported_exact_timing_question",
+        "before": {
+          "question": "When will the review be completed?",
+          "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+          "start_char": 162,
+          "end_char": 236
+        },
+        "after": null
+      }
+    ]
+  }
+]

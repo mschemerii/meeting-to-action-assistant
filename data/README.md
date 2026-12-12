@@ -6,7 +6,7 @@ The working database is `data/meeting_to_action.sqlite3`. It is local and **igno
 
 The Week 4 SQLite foundation was extended through an additive **schema v1 → v2 migration** that preserves existing data and adds meeting-processing metadata. The Week 5 pipeline supports transcript import, SHA-256 duplicate detection, structured extraction persistence, evidence offsets, associated owners and deadlines, processing status, and errors. The app reads stored meetings and action items after reopening. Database initialization, transactional writes, and import/error behavior are covered by automated tests.
 
-Accepted source formats are UTF-8 TXT, DOCX, and selectable-text PDF. Scanned PDFs are not OCR-processed. Imported transcript text exceeding 24,000 characters cannot currently be processed by the extraction model and is rejected without silent truncation.
+Accepted source formats are UTF-8 TXT, DOCX, and selectable-text PDF. Scanned PDFs are not OCR-processed. The historical Week 5–7 extraction limit was 24,000 characters. Week 8 adds overlapping segmentation for longer transcripts; see the technical guide.
 
 ## Committed synthetic evaluation data
 
@@ -26,7 +26,11 @@ See [database design](../docs/database.md) and [project status](../README.md).
 
 ## Week 7
 
-Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. Comprehensive persistence testing is deferred to Week 8.
+Existing action tables now support atomic status changes, notes, completion timestamps and history. Unique exact commitment matches retain status during reprocessing; ambiguous tracked replacements are refused. No new schema migration was required. The final Week 5 development benchmark and Week 6 RAG fixtures are documented in the root README. The final notebook exercised persistence and action management; comprehensive desktop GUI regression is not independently verified.
+
+## Week 8
+
+The desktop schema is now v5, with projects, sprints, task hierarchy, progress and assignment/detail audit events. The 24-meeting synthetic longitudinal corpus can be generated using `scripts/generate_week8_dataset.py`; a draft is not equivalent to the separately reviewed/frozen corpus. See the root README for safe setup of a supplied, synthetic demonstration or empty SQLite database. The student reported 142 passing regression tests and eight targeted desktop checks; the new installation scripts have not been locally verified.
 
 ## Final notebook benchmark fixtures
 

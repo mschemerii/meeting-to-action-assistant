@@ -1,0 +1,87 @@
+[
+  {
+    "id": "wk5-01",
+    "schema_valid": true,
+    "decisions": [
+      {
+        "statement": "We have approved the revised onboarding checklist.",
+        "evidence": "Alex: We have approved the revised onboarding checklist.",
+        "start_char": 0,
+        "end_char": 56
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Send the completed checklist to Alex",
+        "owner": "Sam",
+        "due_date": "Friday",
+        "evidence": "Sam: I will send the completed checklist to Alex by Friday.",
+        "start_char": 57,
+        "end_char": 116
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  },
+  {
+    "id": "wk5-02",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [],
+    "unresolved_questions": [
+      {
+        "question": "Maya needs to check her schedule before she can draft the notes.",
+        "evidence": "Maya: I'll need to check my schedule first.",
+        "start_char": 140,
+        "end_char": 183
+      }
+    ]
+  },
+  {
+    "id": "wk5-03",
+    "schema_valid": true,
+    "decisions": [],
+    "action_items": [],
+    "blockers": [
+      {
+        "description": "Validation cannot start until vendor provides API credentials",
+        "evidence": "Nina: We cannot start validation until the vendor provides the API credentials.",
+        "start_char": 0,
+        "end_char": 79
+      }
+    ],
+    "unresolved_questions": [
+      {
+        "question": "Who owns getting the API credentials?",
+        "evidence": "Omar: Who owns getting those credentials?",
+        "start_char": 80,
+        "end_char": 121
+      }
+    ]
+  },
+  {
+    "id": "wk5-04",
+    "schema_valid": true,
+    "decisions": [
+      {
+        "statement": "Finance approved $5,000 for the budget.",
+        "evidence": "Lee: Yes, finance approved $5,000 this morning.",
+        "start_char": 32,
+        "end_char": 79
+      }
+    ],
+    "action_items": [
+      {
+        "description": "Run the review of the draft next week.",
+        "owner": "Chris",
+        "due_date": "next week",
+        "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+        "start_char": 162,
+        "end_char": 236
+      }
+    ],
+    "blockers": [],
+    "unresolved_questions": []
+  }
+]

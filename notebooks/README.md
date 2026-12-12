@@ -2,13 +2,21 @@
 
 **Michael Schemer — Maryville University**
 
-The notebooks preserve early experiments. Week 5's executable ingestion and extraction pipeline is in the Python package, with evaluation fixtures under `data/` and a command-line benchmark runner.
+## Final project submission
+
+**[Meeting-to-Action Assistant — Final Capstone Notebook](Meeting_to_Action_Assistant_Final_Capstone.ipynb)**
+
+This is the primary submission notebook for the DSCI 598 capstone project, due December 13, 2026. It consolidates the summary report, dataset analysis, model comparison and selection, extraction implementation, evaluation, historical search/RAG analysis, technical challenges, and conclusions into one notebook. The saved inference outputs correspond to the latest December 11 run. The [December 11 review](../benchmarks/20261211T104559Z-1b5f0b4d/review.md) is separate from the preserved December 10 archive; student confirmation remains pending. The original December 11 ZIP is not yet archived.
+
+## Supporting research notebooks
+
+The notebooks below preserve early experiments and provide supporting historical context; they are not the primary submission. Week 5's executable ingestion and extraction pipeline is in the Python package, with evaluation fixtures under `data/` and a command-line benchmark runner.
 
 | Notebook | Purpose |
 |---|---|
 | `DSCI598_Week3_Meeting_to_Action_Michael_Schemer.ipynb` | Four synthetic transcripts, reference labels, schema checks, and demonstration scoring (not verified local model results) |
-| `DSCI598_Milestone1_Qwen3.5_0.8B_Colab_Michael_Schemer.ipynb` | Earlier Colab experiment setup |
-| `milestone1_local_baseline.ipynb` | Local llama.cpp 0.8B baseline on early examples |
+| `DSCI598_Milestone1_Qwen3.5_0.8B_Colab_Michael_Schemer.ipynb` | Earlier Colab experiment setup; no saved execution outputs |
+| `milestone1_local_baseline.ipynb` | Runnable local llama.cpp 0.8B baseline protocol; no saved execution outputs |
 | `week4_model_comparison.ipynb` | Actual sequential local comparison of 0.8B and 4B with frozen reference items |
 
 ## Running notebooks locally
@@ -55,4 +63,4 @@ Each invocation creates an ignored, uniquely named results directory. The initia
 
 The same four synthetic meetings were used repeatedly for prompt iterations; they are not an independent held-out test set. Results cannot establish production reliability or broad generalization. See [Week 5 evaluation notes](../docs/week5.md).
 
-Week 7 focuses on desktop implementation, not new notebook experiments. Expanded evaluation is reserved for Week 8.
+Week 7 focused on desktop implementation. Week 8 completed the final notebook benchmark; see the [review report](../benchmarks/20261210T182621Z-2e3a24ca/adjudicated/final_review.md).

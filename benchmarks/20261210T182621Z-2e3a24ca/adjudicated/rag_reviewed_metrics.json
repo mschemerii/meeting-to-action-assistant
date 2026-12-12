@@ -1,0 +1,50 @@
+{
+  "lexical cosine": {
+    "questions": 12,
+    "errors": 0,
+    "answer_correct": {
+      "correct": 10,
+      "total": 12,
+      "rate": 0.8333333333333334
+    },
+    "citations_relevant": {
+      "correct": 8,
+      "total": 10,
+      "rate": 0.8
+    },
+    "evidence_grounded": {
+      "correct": 10,
+      "total": 10,
+      "rate": 1.0
+    },
+    "abstention_correct": {
+      "correct": 12,
+      "total": 12,
+      "rate": 1.0
+    }
+  },
+  "local embeddings": {
+    "questions": 12,
+    "errors": 0,
+    "answer_correct": {
+      "correct": 12,
+      "total": 12,
+      "rate": 1.0
+    },
+    "citations_relevant": {
+      "correct": 8,
+      "total": 10,
+      "rate": 0.8
+    },
+    "evidence_grounded": {
+      "correct": 10,
+      "total": 10,
+      "rate": 1.0
+    },
+    "abstention_correct": {
+      "correct": 12,
+      "total": 12,
+      "rate": 1.0
+    }
+  }
+}

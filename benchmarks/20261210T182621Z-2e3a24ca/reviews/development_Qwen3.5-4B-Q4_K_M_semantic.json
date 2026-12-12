@@ -1,0 +1,251 @@
+{
+  "prediction_sha256": "53b10fc84f8cc2eb548b29e69a9f1b5c9a1393c9a5d134d2175e892f05b3dde4",
+  "run_directory": "20261210T182621Z-2e3a24ca",
+  "reviewer": "",
+  "confirmed": false,
+  "cases": [
+    {
+      "id": "wk5-01",
+      "transcript": "Alex: We have approved the revised onboarding checklist.\nSam: I will send the completed checklist to Alex by Friday.\nAlex: Great, that's assigned to Sam.\n",
+      "reference": {
+        "decisions": [
+          {
+            "statement": "Approved revised onboarding checklist",
+            "evidence": "Alex: We have approved the revised onboarding checklist."
+          }
+        ],
+        "action_items": [
+          {
+            "description": "Send completed checklist to Alex",
+            "owner": "Sam",
+            "due_date": "Friday",
+            "evidence": "Sam: I will send the completed checklist to Alex by Friday."
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "predicted": {
+        "decisions": [
+          {
+            "statement": "We have approved the revised onboarding checklist.",
+            "evidence": "Alex: We have approved the revised onboarding checklist.",
+            "start_char": 0,
+            "end_char": 56
+          }
+        ],
+        "action_items": [
+          {
+            "description": "Send the completed checklist to Alex",
+            "owner": "Sam",
+            "due_date": "Friday",
+            "evidence": "Sam: I will send the completed checklist to Alex by Friday.",
+            "start_char": 57,
+            "end_char": 116
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "matches": {
+        "decisions": null,
+        "action_items": null,
+        "blockers": null,
+        "unresolved_questions": null
+      },
+      "notes": ""
+    },
+    {
+      "id": "wk5-02",
+      "transcript": "Jules: We could move the release to Tuesday.\nAlex: That is only a suggestion; no decision has been made.\nJules: Could Maya draft the notes?\nMaya: I'll need to check my schedule first.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "Whether Maya will draft the notes",
+            "evidence": "Maya: I'll need to check my schedule first."
+          }
+        ]
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          {
+            "question": "Maya needs to check her schedule before she can draft the notes.",
+            "evidence": "Maya: I'll need to check my schedule first.",
+            "start_char": 140,
+            "end_char": 183
+          }
+        ]
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "matches": {
+        "decisions": null,
+        "action_items": null,
+        "blockers": null,
+        "unresolved_questions": null
+      },
+      "notes": ""
+    },
+    {
+      "id": "wk5-03",
+      "transcript": "Nina: We cannot start validation until the vendor provides the API credentials.\nOmar: Who owns getting those credentials?\nNina: We haven't assigned anyone yet.\nOmar: Please look into it, team.\n",
+      "reference": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Validation blocked by missing vendor API credentials",
+            "evidence": "Nina: We cannot start validation until the vendor provides the API credentials."
+          }
+        ],
+        "unresolved_questions": [
+          {
+            "question": "Who will obtain API credentials",
+            "evidence": "Omar: Who owns getting those credentials?"
+          }
+        ]
+      },
+      "predicted": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          {
+            "description": "Validation cannot start until vendor provides API credentials",
+            "evidence": "Nina: We cannot start validation until the vendor provides the API credentials.",
+            "start_char": 0,
+            "end_char": 79
+          }
+        ],
+        "unresolved_questions": [
+          {
+            "question": "Who owns getting the API credentials?",
+            "evidence": "Omar: Who owns getting those credentials?",
+            "start_char": 80,
+            "end_char": 121
+          }
+        ]
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [],
+        "action_items": [],
+        "blockers": [
+          [
+            0,
+            0
+          ]
+        ],
+        "unresolved_questions": [
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "matches": {
+        "decisions": null,
+        "action_items": null,
+        "blockers": null,
+        "unresolved_questions": null
+      },
+      "notes": ""
+    },
+    {
+      "id": "wk5-04",
+      "transcript": "Pat: Can we confirm the budget?\nLee: Yes, finance approved $5,000 this morning.\nPat: When will the draft be ready?\nLee: It has already been completed and shared.\nChris: I will run the review next week, but there is no specific date yet.\n",
+      "reference": {
+        "decisions": [
+          {
+            "statement": "Finance approved $5,000 budget",
+            "evidence": "Lee: Yes, finance approved $5,000 this morning."
+          }
+        ],
+        "action_items": [
+          {
+            "description": "Run the review",
+            "owner": "Chris",
+            "due_date": "next week",
+            "evidence": "Chris: I will run the review next week, but there is no specific date yet."
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "predicted": {
+        "decisions": [
+          {
+            "statement": "Finance approved $5,000 for the budget.",
+            "evidence": "Lee: Yes, finance approved $5,000 this morning.",
+            "start_char": 32,
+            "end_char": 79
+          }
+        ],
+        "action_items": [
+          {
+            "description": "Run the review of the draft next week.",
+            "owner": "Chris",
+            "due_date": "next week",
+            "evidence": "Chris: I will run the review next week, but there is no specific date yet.",
+            "start_char": 162,
+            "end_char": 236
+          }
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "suggested_source_anchor_pairs": {
+        "decisions": [
+          [
+            0,
+            0
+          ]
+        ],
+        "action_items": [
+          [
+            0,
+            0
+          ]
+        ],
+        "blockers": [],
+        "unresolved_questions": []
+      },
+      "matches": {
+        "decisions": null,
+        "action_items": null,
+        "blockers": null,
+        "unresolved_questions": null
+      },
+      "notes": ""
+    }
+  ]
+}
