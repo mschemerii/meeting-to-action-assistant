@@ -19,10 +19,12 @@ For future runs, after the notebook finishes, download its generated `<run-id>_b
 
 The Qwen 4B + BGE run completed 10 extraction cases and 24 RAG cases with no recorded inference or persistence errors. The original automated outputs and subsequent semantic judgments are kept separate. No further inference or tuning was performed.
 
-## December 11 latest submission benchmark
+## December 11 submission benchmark
 
-[Notebook-derived evidence and semantic review](20261211T104559Z-1b5f0b4d/review.md) · [Metrics](20261211T104559Z-1b5f0b4d/metrics.json) · [Extraction judgments](20261211T104559Z-1b5f0b4d/extraction_review.json) · [RAG judgments](20261211T104559Z-1b5f0b4d/rag_review.json). The original December 11 ZIP has not been supplied. The December 10 original archive and review remain intact.
+[Notebook-derived evidence and semantic review](20261211T104559Z-1b5f0b4d/review.md) · [Metrics](20261211T104559Z-1b5f0b4d/metrics.json) · [Extraction judgments](20261211T104559Z-1b5f0b4d/extraction_review.json) · [RAG judgments](20261211T104559Z-1b5f0b4d/rag_review.json). [Original December 11 ZIP](20261211T104559Z-1b5f0b4d/original_benchmark_artifacts.zip) · [Student confirmation](20261211T104559Z-1b5f0b4d/student_confirmation.json). All 18 entries in the checksum manifest passed verification. The ZIP preserves the automated run before semantic review.
+
+Archive SHA-256 `51bf6bfe5881e75ca0c24b47aa03f7e801fb392f924065d61c56c61bf9400a73`.
 
 ## December 12 latest execution
 
-[Notebook-derived review](20261212T142341Z-3e0e882b/review.md) and [metrics](20261212T142341Z-3e0e882b/metrics.json). The December 11 [student confirmation](20261211T104559Z-1b5f0b4d/student_confirmation.json) is recorded separately. December 12 raw ZIP is not yet supplied; December 11 original ZIP is supplied but not yet committed.
+[Notebook-derived review](20261212T142341Z-3e0e882b/review.md) and [metrics](20261212T142341Z-3e0e882b/metrics.json). The [final capstone notebook](../notebooks/Meeting_to_Action_Assistant_Final_Capstone.ipynb) records the export of `20261212T142341Z-3e0e882b_benchmark_artifacts.zip` (22,991 bytes). The original ZIP is still pending.
